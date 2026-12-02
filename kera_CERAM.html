@@ -399,6 +399,10 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
   <div class="card"><div class="card-title">Seuils K<sub>adj</sub></div>
     <div class="row"><div><label>Seuil plateau K<sub>adj</sub></label><input type="number" id="cfg-kadj" value="2" step="0.1" oninput="saveCfg()"></div><div><label>Nb. bains consécutifs négatifs requis</label><input type="number" id="cfg-cons" value="3" min="2" max="5" oninput="saveCfg()"></div></div>
   </div>
+  <div class="card"><div class="card-title">Volume d'eau des bains</div>
+    <div class="row trio"><div><label>Ratio conseillé (× volume objet)</label><input type="number" id="cfg-rreco" value="10" step="0.5" min="1" oninput="saveCfg()"></div><div><label>Ratio minimum</label><input type="number" id="cfg-rmin" value="5" step="0.5" min="1" oninput="saveCfg()"></div><div><label>Densité céramique (g/cm³)</label><input type="number" id="cfg-dens" value="1.8" step="0.1" min="0.5" oninput="saveCfg()"></div></div>
+    <div style="font-size:10px;color:#4A5F72;line-height:1.5">Volume de l'objet estimé d'après sa masse (masse / densité ; terre cuite ≈ 1,5 à 2 g/cm³). Eau du bain = ratio × volume de l'objet, arrondi au demi-litre supérieur. Il n'existe pas de ratio normalisé : la littérature décrit des pratiques de 1:1 à 15:1 en volume (Bromblet et al. 2011). Garder le même volume d'un bain à l'autre pour que le K<sub>adj</sub> reste comparable.</div>
+  </div>
   <div class="card"><div class="card-title">Données</div>
     <div class="btn-row"><button class="btn btn-sm" onclick="expAllCSV()">📦 Export global CSV</button><button class="btn btn-sm btn-d" onclick="resetD()">🗑 Réinitialiser tout</button></div>
   </div>
@@ -463,7 +467,7 @@ var APP_KEY = detectAppKey();
 // État global (identique à l'original + IDs des bases Notion)
 var A = {
   lots: [],
-  cfg: {kadj: 2, cons: 3},
+  cfg: {kadj: 2, cons: 3, ratioReco: 10, ratioMin: 5, densite: 1.8},
   user: null,
   mc: null, rc: null, hc: null,
   lastLotId: null,
@@ -890,9 +894,12 @@ function sv() { /* données dans Notion */ }
 function saveCfg() {
   A.cfg.kadj = fv('cfg-kadj') || 2;
   A.cfg.cons = parseInt(gid('cfg-cons').value) || 3;
+  A.cfg.ratioReco = fv('cfg-rreco') || 10;
+  A.cfg.ratioMin = fv('cfg-rmin') || 5;
+  A.cfg.densite = fv('cfg-dens') || 1.8;
   localStorage.setItem('kera_cfg', JSON.stringify(A.cfg));
 }
-function lCfg() { gid('cfg-kadj').value = A.cfg.kadj; gid('cfg-cons').value = A.cfg.cons; }
+function lCfg() { gid('cfg-kadj').value = A.cfg.kadj; gid('cfg-cons').value = A.cfg.cons; gid('cfg-rreco').value = A.cfg.ratioReco; gid('cfg-rmin').value = A.cfg.ratioMin; gid('cfg-dens').value = A.cfg.densite; }
 function genId() { return 'K' + Date.now().toString(36).toUpperCase(); }
 function gL(id) { return A.lots.find(function(l) { return l.id === id; }); }
 
@@ -1765,22 +1772,24 @@ function addCal() {
 
 function swTip(id) { var e = gid(id); if (e) e.classList.toggle('show'); setTimeout(function() { if (e) e.classList.remove('show'); }, 6000); }
 function resetD() { if (!confirm('Supprimer TOUTES les données KERA dans Notion ?')) return; /* à implémenter si besoin */ alert('Pour supprimer les données, archivez les objets un par un ou directement dans Notion.'); }
-// Volume d'eau conseillé pour le dessalement : 10 mL/g minimum, 15 mL/g recommandé (Unruh 2001),
-// arrondi au demi-litre supérieur
+// Volume d'eau du bain : ratio × volume de l'objet (masse / densité), réglable dans la configuration.
+// Par défaut 10× conseillé (marge pour les contenants disponibles), 5× minimum. Arrondi au demi-litre supérieur.
 function volumeConseil(g) {
   if (!g || g <= 0) return null;
-  var r = function(v) { return Math.ceil(v * 2) / 2; };
-  return {min: r(g * 10 / 1000), reco: r(g * 15 / 1000)};
+  var d = A.cfg.densite || 1.8, vObj = g / d / 1000; // L
+  var r = function(v) { return Math.max(0.5, Math.ceil(v * 2) / 2); };
+  return {min: r(vObj * (A.cfg.ratioMin || 5)), reco: r(vObj * (A.cfg.ratioReco || 10)), vObj: vObj};
 }
 // Saisie d'un bain : volume conseillé d'après la masse
 function majVolConseil() {
   var box = gid('b-volconseil'); if (!box) return;
-  var g = fv('b-masse'), v = volumeConseil(g), vol = fv('b-vol');
+  var g = fv('b-masse'), v = volumeConseil(g), vol = fv('b-vol'), lotV = gL(gid('s-sel') ? gid('s-sel').value : '');
   if (!v) { box.innerHTML = '<span class="vc-sub">Indiquez la masse pour calculer le volume d\'eau nécessaire.</span>'; return; }
   var etat = vol > 0 ? (vol < v.min ? '<span class="vc-al">Volume du bain insuffisant (' + String(vol).replace('.', ',') + ' L)</span>' : vol >= v.reco ? '<span class="vc-ok">Volume du bain suffisant</span>' : '<span class="vc-sub">Au-dessus du minimum</span>') : '';
   var f = function(x) { return String(x).replace('.', ','); };
-  box.innerHTML = '<div class="vc-lbl">Eau nécessaire</div><div><b>' + f(v.reco) + ' L</b> recommandé <span class="vc-sub">(min. ' + f(v.min) + ' L)</span>' +
-    (vol !== v.reco ? ' <button class="btn btn-sm vc-btn" onclick="gid(\'b-vol\').value=' + v.reco + ';calcKadj();majVolConseil()">Appliquer</button>' : '') + '</div>' + etat;
+  box.innerHTML = '<div class="vc-lbl">Eau nécessaire (' + f(A.cfg.ratioReco) + '× le volume de l\'objet)</div><div><b>' + f(v.reco) + ' L</b> conseillé <span class="vc-sub">(min. ' + f(v.min) + ' L ; objet ≈ ' + Math.round(v.vObj * 1000) + ' cm³)</span>' +
+    (vol !== v.reco ? ' <button class="btn btn-sm vc-btn" onclick="gid(\'b-vol\').value=' + v.reco + ';calcKadj();majVolConseil()">Appliquer</button>' : '') + '</div>' + etat +
+    (lotV && lotV.mesures && lotV.mesures.length && vol > 0 && lotV.volume && vol !== parseFloat(lotV.volume) ? '<div class="vc-sub">Volume différent des bains précédents (' + f(lotV.volume) + ' L) : garder le même volume pour comparer les K<sub>adj</sub>.</div>' : '');
 }
 // Masse modifiée dans la saisie : enregistrée sur la fiche de l'objet (Notion)
 function enregistrerMasse() {
@@ -1803,14 +1812,12 @@ function suggererVolume() {
   if (!box || !txt) return;
   if (!poids || poids <= 0) { box.style.display = 'none'; return; }
 
-  // Ratio recommandé : 10:1 minimum, 15:1 pour objets très poreux ou chargés
-  // (Unruh 2001 ; Liégey 2012 ; Montana 2018)
   var vc = volumeConseil(poids), volMin = vc.min, volReco = vc.reco;
 
   window._volSuggere = volReco;
 
   var f = function(x) { return String(x).replace('.', ','); };
-  txt.innerHTML = 'Pour <b>' + f(poids) + ' g</b> : volume minimum <b>' + f(volMin) + ' L</b> (ratio 10:1) - recommandé <b>' + f(volReco) + ' L</b> (ratio 15:1, Unruh 2001)';
+  txt.innerHTML = 'Pour <b>' + f(poids) + ' g</b> (≈ ' + Math.round(vc.vObj * 1000) + ' cm³) : eau conseillée <b>' + f(volReco) + ' L</b> (' + f(A.cfg.ratioReco) + '× le volume de l\'objet), minimum <b>' + f(volMin) + ' L</b> (' + f(A.cfg.ratioMin) + '×)';
   box.style.display = 'block';
 }
 
