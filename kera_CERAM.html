@@ -178,6 +178,10 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
   .anion-row{gap:4px}
   .anion-chip{min-width:60px;padding:5px 7px}
 }
+.vol-conseil{background:#eef4e8;border:1px solid #c0dd97;border-radius:6px;padding:6px 9px;font-size:11px;color:#27500a;align-self:end}
+.vol-conseil .vc-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#4a7c2f;margin-bottom:2px}
+.vol-conseil .vc-sub{color:#4A5F72}.vol-conseil .vc-ok{color:#27500a;font-weight:600}.vol-conseil .vc-al{color:#A32D2D;font-weight:600}
+.vol-conseil .vc-btn{margin-left:6px;padding:1px 7px;font-size:10px;background:#4a7c2f;color:#fff;border-color:#4a7c2f}
 </style>
 </head>
 <body>
@@ -225,7 +229,7 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
     <div class="row"><div><label>Type</label><select id="lot-type"><option value="objet">Objet unique</option><option value="lot">Lot de fragments</option></select></div><div><label>Numéro d'inventaire</label><input type="text" id="lot-ref" placeholder="ex : M.P.2004.17.42"></div></div>
     <div class="row solo"><div><label>Désignation</label><input type="text" id="lot-int" placeholder="ex : Cône funéraire, terre cuite, Égypte"></div></div>
     <div class="row"><div><label>Opération / Collection</label><input type="text" id="lot-op" placeholder="Musée de Picardie - Lot 4"></div><div><label>Responsable</label><input type="text" id="lot-resp" placeholder="Nom restauratrice"></div></div>
-    <div class="row trio"><div><label>Date début</label><input type="date" id="lot-dd"></div><div><label>Poids sec (g)</label><input type="number" id="lot-poids" placeholder="ex : 145" step="0.1" oninput="updKadjInfo();suggererVolume()"></div><div><label>Volume bain (L)</label><input type="number" id="lot-vol" placeholder="ex : 2" step="0.1" oninput="updKadjInfo()"></div></div>
+    <div class="row trio"><div><label>Date début</label><input type="date" id="lot-dd"></div><div><label>Masse sèche (g)</label><input type="number" id="lot-poids" placeholder="ex : 145" step="0.1" oninput="updKadjInfo();suggererVolume()"></div><div><label>Volume bain (L)</label><input type="number" id="lot-vol" placeholder="ex : 2" step="0.1" oninput="updKadjInfo()"></div></div>
     <div id="ratio-info" style="font-size:10px;color:#4A5F72;margin-bottom:4px"></div>
     <div id="vol-suggestion" style="display:none;background:#eef4e8;border:1px solid #c0dd97;border-radius:6px;padding:7px 10px;font-size:11px;color:#27500a;margin-bottom:8px">
       <span id="vol-suggestion-txt"></span>
@@ -260,7 +264,8 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
           <div class="card">
             <div class="card-title">Paramètres du bain</div>
             <div class="row trio"><div><label>Date</label><input type="date" id="b-date"></div><div><label>J+</label><input type="number" id="b-jp" placeholder="0" min="0"></div><div><label>Bain n°</label><input type="number" id="b-cy" value="1" min="1"></div></div>
-            <div class="row trio"><div><label>Volume (L)</label><input type="number" id="b-vol" step="0.1" oninput="calcKadj()"></div><div><label>Temp. (°C)</label><input type="number" id="b-tmp" step="0.5"></div><div><label>Type d'eau</label><select id="b-eau"><option value="robinet">Robinet</option><option value="demi">Déminéralisée</option><option value="distillee">Distillée</option></select></div></div>
+            <div class="row"><div><label>Masse sèche de l'objet (g)</label><input type="number" id="b-masse" step="0.1" min="0" placeholder="ex : 145" oninput="majVolConseil();calcKadj()" onchange="enregistrerMasse()"></div><div id="b-volconseil" class="vol-conseil"></div></div>
+            <div class="row trio"><div><label>Volume (L)</label><input type="number" id="b-vol" step="0.1" oninput="calcKadj();majVolConseil()"></div><div><label>Temp. (°C)</label><input type="number" id="b-tmp" step="0.5"></div><div><label>Type d'eau</label><select id="b-eau"><option value="robinet">Robinet</option><option value="demi">Déminéralisée</option><option value="distillee">Distillée</option></select></div></div>
           </div>
           <div class="card">
             <div class="card-title">Conductivité <span class="tip-btn" onclick="swTip('tc')">i</span></div>
@@ -1110,9 +1115,11 @@ function chargerLot() {
   fz.style.display = 'block'; ctx.style.display = 'block'; if (ctxb) ctxb.style.display = 'block';
   majBoutonsLot(lot);
   argosObjets(lot);
-  ctx.innerHTML = (/termin/i.test(lot.statut || '') ? '<span class="badge b-ok" style="margin-bottom:4px">' + esc(lot.statut) + '</span><br>' : '') + '<b>Début :</b> ' + (lot.dateDebut || '-') + ' &nbsp;|&nbsp; <b>Poids :</b> ' + (lot.poids || '-') + ' g &nbsp;|&nbsp; <b>Vol. bain :</b> ' + (lot.volume || '-') + ' L &nbsp;|&nbsp; <b>Bains :</b> ' + (lot.mesures ? lot.mesures.length : 0);
+  ctx.innerHTML = (/termin/i.test(lot.statut || '') ? '<span class="badge b-ok" style="margin-bottom:4px">' + esc(lot.statut) + '</span><br>' : '') + '<b>Début :</b> ' + (lot.dateDebut || '-') + ' &nbsp;|&nbsp; <b>Masse :</b> ' + (lot.poids || '-') + ' g &nbsp;|&nbsp; <b>Vol. bain :</b> ' + (lot.volume || '-') + ' L &nbsp;|&nbsp; <b>Bains :</b> ' + (lot.mesures ? lot.mesures.length : 0);
   gid('b-vol').value = lot.volume || '';
+  gid('b-masse').value = lot.poids || '';
   autoFillBain(lot);
+  majVolConseil();
   affH(lot);
 }
 
@@ -1225,9 +1232,9 @@ function checkConsecutiveNeg(lot) {
 function calcKadj() {
   var cond = fv('b-cond'), c0 = fv('b-cond0') || 0, vol = fv('b-vol');
   var id = gid('s-sel') ? gid('s-sel').value : ''; var lot = gL(id);
-  var poids = lot ? parseFloat(lot.poids || 0) : 0;
+  var poids = fv('b-masse') || (lot ? parseFloat(lot.poids || 0) : 0);
   var box = gid('kadj-display'); if (!box) return;
-  if (isNaN(cond) || !vol || !poids) { box.innerHTML = '<div style="font-size:10px;color:#4A5F72;margin-top:6px">Renseignez conductivité + volume + poids (depuis la fiche objet)</div>'; return; }
+  if (isNaN(cond) || !vol || !poids) { box.innerHTML = '<div style="font-size:10px;color:#4A5F72;margin-top:6px">Renseignez conductivité + volume + masse de l\'objet</div>'; return; }
   var k = Math.max(0, (cond - c0) * vol / poids);
   var cl = k <= A.cfg.kadj ? 'a-ok' : k <= A.cfg.kadj * 3 ? 'a-warn' : 'a-info';
   box.innerHTML = '<div class="kadj-box"><div class="kadj-val">K<sub>adj</sub> = ' + k.toFixed(3) + '</div><div class="kadj-lbl">(' + cond + ' − ' + c0 + ') × ' + vol + ' L / ' + poids + ' g</div></div><div class="alert ' + cl + '" style="margin:6px 0 0;font-size:10px">' + (k <= A.cfg.kadj ? 'Plateau - surveiller anions' : 'Courbe active - continuer le dessalement') + '</div>';
@@ -1758,6 +1765,37 @@ function addCal() {
 
 function swTip(id) { var e = gid(id); if (e) e.classList.toggle('show'); setTimeout(function() { if (e) e.classList.remove('show'); }, 6000); }
 function resetD() { if (!confirm('Supprimer TOUTES les données KERA dans Notion ?')) return; /* à implémenter si besoin */ alert('Pour supprimer les données, archivez les objets un par un ou directement dans Notion.'); }
+// Volume d'eau conseillé pour le dessalement : 10 mL/g minimum, 15 mL/g recommandé (Unruh 2001),
+// arrondi au demi-litre supérieur
+function volumeConseil(g) {
+  if (!g || g <= 0) return null;
+  var r = function(v) { return Math.ceil(v * 2) / 2; };
+  return {min: r(g * 10 / 1000), reco: r(g * 15 / 1000)};
+}
+// Saisie d'un bain : volume conseillé d'après la masse
+function majVolConseil() {
+  var box = gid('b-volconseil'); if (!box) return;
+  var g = fv('b-masse'), v = volumeConseil(g), vol = fv('b-vol');
+  if (!v) { box.innerHTML = '<span class="vc-sub">Indiquez la masse pour calculer le volume d\'eau nécessaire.</span>'; return; }
+  var etat = vol > 0 ? (vol < v.min ? '<span class="vc-al">Volume du bain insuffisant (' + String(vol).replace('.', ',') + ' L)</span>' : vol >= v.reco ? '<span class="vc-ok">Volume du bain suffisant</span>' : '<span class="vc-sub">Au-dessus du minimum</span>') : '';
+  var f = function(x) { return String(x).replace('.', ','); };
+  box.innerHTML = '<div class="vc-lbl">Eau nécessaire</div><div><b>' + f(v.reco) + ' L</b> recommandé <span class="vc-sub">(min. ' + f(v.min) + ' L)</span>' +
+    (vol !== v.reco ? ' <button class="btn btn-sm vc-btn" onclick="gid(\'b-vol\').value=' + v.reco + ';calcKadj();majVolConseil()">Appliquer</button>' : '') + '</div>' + etat;
+}
+// Masse modifiée dans la saisie : enregistrée sur la fiche de l'objet (Notion)
+function enregistrerMasse() {
+  var lot = gL(gid('s-sel') ? gid('s-sel').value : ''), g = fv('b-masse');
+  if (!lot || isNaN(g) || g <= 0 || parseFloat(lot.poids || 0) === g) return;
+  if (!lot.notionPageId) { lot.poids = g; return; }
+  var ancien = lot.poids; lot.poids = g;
+  notionFetch('/pages/' + lot.notionPageId, 'PATCH', {properties: {'Poids sec (g)': {number: g}}})
+    .then(function() { setStatus('Masse enregistrée : ' + g + ' g', 'ok'); chargerCtx(lot); })
+    .catch(function(e) { lot.poids = ancien; setStatus('Erreur Notion : ' + e.message, 'error'); });
+}
+function chargerCtx(lot) {
+  var ctx = gid('lot-ctx'); if (!ctx || !lot) return;
+  ctx.innerHTML = ctx.innerHTML.replace(/<b>Masse :<\/b> [^&]*g/, '<b>Masse :</b> ' + lot.poids + ' g');
+}
 function suggererVolume() {
   var poids = parseFloat((document.getElementById('lot-poids') || {}).value || 0);
   var box = document.getElementById('vol-suggestion');
@@ -1767,16 +1805,12 @@ function suggererVolume() {
 
   // Ratio recommandé : 10:1 minimum, 15:1 pour objets très poreux ou chargés
   // (Unruh 2001 ; Liégey 2012 ; Montana 2018)
-  var volMin  = Math.ceil(poids / 100 * 10) / 10;  // ratio 10:1 en L
-  var volReco = Math.ceil(poids / 100 * 15) / 10;  // ratio 15:1 en L (recommandé)
-
-  // Arrondir au demi-litre supérieur pour être pratique
-  volMin  = Math.ceil(volMin  * 2) / 2;
-  volReco = Math.ceil(volReco * 2) / 2;
+  var vc = volumeConseil(poids), volMin = vc.min, volReco = vc.reco;
 
   window._volSuggere = volReco;
 
-  txt.innerHTML = '📐 Pour <b>' + poids + ' g</b> : volume minimum <b>' + volMin + ' L</b> (ratio 10:1) - recommandé <b>' + volReco + ' L</b> (ratio 15:1, Unruh 2001)';
+  var f = function(x) { return String(x).replace('.', ','); };
+  txt.innerHTML = 'Pour <b>' + f(poids) + ' g</b> : volume minimum <b>' + f(volMin) + ' L</b> (ratio 10:1) - recommandé <b>' + f(volReco) + ' L</b> (ratio 15:1, Unruh 2001)';
   box.style.display = 'block';
 }
 
