@@ -182,6 +182,10 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
 .vol-conseil .vc-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:#4a7c2f;margin-bottom:2px}
 .vol-conseil .vc-sub{color:#4A5F72}.vol-conseil .vc-ok{color:#27500a;font-weight:600}.vol-conseil .vc-al{color:#A32D2D;font-weight:600}
 .vol-conseil .vc-btn{margin-left:6px;padding:1px 7px;font-size:10px;background:#4a7c2f;color:#fff;border-color:#4a7c2f}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:500;padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.modal .row{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -801,19 +805,7 @@ function createBainInNotion(lot, mesure) {
     'KERA ID Objet':     {rich_text: [{text: {content: lot.id}}]},
     'Type entrée':       {select: {name: 'bain'}},
   };
-  if (mesure.date)    props['Date']               = {date: {start: mesure.date}};
-  if (mesure.jplus != null)  props['J+']          = {number: mesure.jplus};
-  if (mesure.cycle != null)  props['N° bain']     = {number: mesure.cycle};
-  if (mesure.volume != null) props['Volume (L)']  = {number: mesure.volume};
-  if (mesure.temp != null)   props['Température (°C)'] = {number: mesure.temp};
-  if (mesure.eau)     props['Type eau']           = {select: {name: mesure.eau}};
-  if (mesure.cond != null)   props['Conductivité µS/cm'] = {number: mesure.cond};
-  if (mesure.cond0 != null)  props['C0 µS/cm']   = {number: mesure.cond0};
-  if (mesure.kadj != null)   props['Kadj']        = {number: parseFloat(mesure.kadj.toFixed(4))};
-  if (mesure.cl)      props['Cl-']               = {select: {name: mesure.cl}};
-  if (mesure.no3)     props['NO3-']              = {select: {name: mesure.no3}};
-  if (mesure.so4)     props['SO4--']             = {select: {name: mesure.so4}};
-  if (mesure.obs)     props['Observations']      = {rich_text: [{text: {content: mesure.obs.substring(0, 1900)}}]};
+  Object.assign(props, propsBain(mesure, false));
 
   return notionFetch('/pages', 'POST', {
     parent: {database_id: A.dbBainsId},
@@ -836,12 +828,7 @@ function createSechageInNotion(lot, sechage) {
     'KERA ID Objet':     {rich_text: [{text: {content: lot.id}}]},
     'Type entrée':       {select: {name: 'sechage'}},
   };
-  if (sechage.date)             props['Date']                 = {date: {start: sechage.date}};
-  if (sechage.num != null)      props['J+']                   = {number: sechage.num};
-  if (sechage.cond != null)     props['Conductivité µS/cm']   = {number: sechage.cond};
-  if (sechage.hr != null)       props['HR (%)']               = {number: sechage.hr};
-  if (sechage.cryst)            props['Cristallisations']     = {select: {name: sechage.cryst}};
-  if (sechage.obs)              props['Observations']         = {rich_text: [{text: {content: sechage.obs.substring(0, 1900)}}]};
+  Object.assign(props, propsSechage(sechage, false));
 
   return notionFetch('/pages', 'POST', {
     parent: {database_id: A.dbBainsId},
@@ -850,6 +837,88 @@ function createSechageInNotion(lot, sechage) {
     sechage.notionPageId = page.id;
     return sechage;
   });
+}
+
+// Propriétés Notion d'un bain / d'un contrôle de séchage.
+// vider = true (modification) : les champs vidés sont effacés dans Notion au lieu d'être ignorés.
+function propsBain(m, vider) {
+  var p = {}, N = function(k, v) { if (v != null && !isNaN(v)) p[k] = {number: v}; else if (vider) p[k] = {number: null}; },
+      S = function(k, v) { if (v) p[k] = {select: {name: v}}; else if (vider) p[k] = {select: null}; };
+  if (m.date) p['Date'] = {date: {start: m.date}};
+  N('J+', m.jplus); N('N° bain', m.cycle); N('Volume (L)', m.volume); N('Température (°C)', m.temp);
+  N('Conductivité µS/cm', m.cond); N('C0 µS/cm', m.cond0); N('Kadj', m.kadj != null ? parseFloat(m.kadj.toFixed(4)) : null);
+  S('Type eau', m.eau); S('Cl-', m.cl); S('NO3-', m.no3); S('SO4--', m.so4);
+  if (m.obs || vider) p['Observations'] = {rich_text: m.obs ? [{text: {content: m.obs.substring(0, 1900)}}] : []};
+  return p;
+}
+function propsSechage(r, vider) {
+  var p = {}, N = function(k, v) { if (v != null && !isNaN(v)) p[k] = {number: v}; else if (vider) p[k] = {number: null}; };
+  if (r.date) p['Date'] = {date: {start: r.date}};
+  N('J+', r.num); N('Conductivité µS/cm', r.cond); N('HR (%)', r.hr);
+  if (r.cryst) p['Cristallisations'] = {select: {name: r.cryst}}; else if (vider) p['Cristallisations'] = {select: null};
+  if (r.obs || vider) p['Observations'] = {rich_text: r.obs ? [{text: {content: r.obs.substring(0, 1900)}}] : []};
+  return p;
+}
+
+// ============================================================
+// MODIFIER UN BAIN / UN CONTRÔLE DE SÉCHAGE (comme dans KORE)
+// ============================================================
+function ouvrirModal(html) { gid('modal-body').innerHTML = html; gid('modal').classList.add('open'); }
+function fermerModal() { gid('modal').classList.remove('open'); }
+function eChamp(id, lbl, val, type, extra) { return '<div><label>' + lbl + '</label><input type="' + (type || 'number') + '" id="' + id + '" value="' + esc(val == null ? '' : val) + '" ' + (extra || 'step="any"') + '></div>'; }
+function eSelect(id, lbl, srcId) {
+  var src = gid(srcId), opts = src ? src.innerHTML : '<option value=""></option>';
+  return '<div><label>' + lbl + '</label><select id="' + id + '">' + opts + '</select></div>';
+}
+function eNum(id) { var v = parseFloat((gid(id) || {}).value); return isNaN(v) ? null : v; }
+function editerBain(lid, i) {
+  var lot = gL(lid), m = lot && lot.mesures[i]; if (!m) return;
+  ouvrirModal('<div class="card-title">Modifier le bain ' + (m.cycle || '') + '</div>' +
+    '<div class="row trio">' + eChamp('e-date', 'Date', m.date, 'date', '') + eChamp('e-jp', 'J+', m.jplus, 'number', 'min="0" step="1"') + eChamp('e-cy', 'N° de bain', m.cycle, 'number', 'min="1" step="1"') + '</div>' +
+    '<div class="row trio">' + eChamp('e-vol', 'Volume (L)', m.volume) + eChamp('e-tmp', 'Temp. (°C)', m.temp) + eSelect('e-eau', 'Type d\'eau', 'b-eau') + '</div>' +
+    '<div class="row">' + eChamp('e-cond', 'Conductivité (µS/cm)', m.cond) + eChamp('e-c0', 'C₀ eau neuve (µS/cm)', m.cond0) + '</div>' +
+    '<div class="row trio">' + eSelect('e-cl', 'Cl⁻', 'b-cl') + eSelect('e-no3', 'NO₃⁻', 'b-no3') + eSelect('e-so4', 'SO₄²⁻', 'b-so4') + '</div>' +
+    '<label>Observations</label><input type="text" id="e-obs" value="' + esc(m.obs || '') + '">' +
+    '<div style="font-size:10px;color:#4A5F72;margin-top:6px">Le K<sub>adj</sub> est recalculé (masse de l\'objet : ' + (lot.poids ? lot.poids + ' g' : 'non renseignée') + ') et le bain est mis à jour dans Notion.</div>' +
+    '<div class="btn-row"><button class="btn btn-p" onclick="validerBain(\'' + lid + '\',' + i + ')">Enregistrer</button><button class="btn" onclick="fermerModal()">Annuler</button></div>');
+  gid('e-eau').value = m.eau || ''; gid('e-cl').value = m.cl || ''; gid('e-no3').value = m.no3 || ''; gid('e-so4').value = m.so4 || '';
+}
+function validerBain(lid, i) {
+  var lot = gL(lid), m = lot && lot.mesures[i]; if (!m) return;
+  var n = {}; for (var k in m) n[k] = m[k];
+  n.date = gid('e-date').value; n.jplus = eNum('e-jp') || 0; n.cycle = eNum('e-cy') || 1;
+  n.volume = eNum('e-vol'); n.temp = eNum('e-tmp'); n.eau = gid('e-eau').value;
+  n.cond = eNum('e-cond'); n.cond0 = eNum('e-c0');
+  n.cl = gid('e-cl').value; n.no3 = gid('e-no3').value; n.so4 = gid('e-so4').value; n.obs = gid('e-obs').value;
+  if (!n.date || n.date > aujourdhui()) { alert('Date invalide.'); return; }
+  n.kadj = (n.cond != null && n.volume && lot.poids) ? Math.max(0, (n.cond - (n.cond0 || 0)) * n.volume / parseFloat(lot.poids)) : null;
+  showLoading('Modification…');
+  var maj = n.notionPageId ? notionFetch('/pages/' + n.notionPageId, 'PATCH', {properties: Object.assign({'Nom': {title: [{text: {content: 'Bain ' + n.cycle + ' - ' + (lot.ref || lot.int)}}]}}, propsBain(n, true))}) : Promise.resolve();
+  maj.then(function() {
+    lot.mesures[i] = n; lot.mesures.sort(function(a, b) { return (a.date || '').localeCompare(b.date || ''); });
+    hideLoading(); fermerModal(); affH(lot); affMes(lot); setStatus('Bain modifié', 'ok');
+  }).catch(function(e) { hideLoading(); setStatus('Modification non enregistrée : ' + e.message, 'error'); });
+}
+function editerSechage(lid, i) {
+  var lot = gL(lid), r = lot && (lot.sechages || [])[i]; if (!r) return;
+  ouvrirModal('<div class="card-title">Modifier le contrôle de séchage</div>' +
+    '<div class="row">' + eChamp('e-date', 'Date', r.date, 'date', '') + eChamp('e-jp', 'J+', r.num, 'number', 'min="0" step="1"') + '</div>' +
+    '<div class="row trio">' + eChamp('e-cond', 'Cond. résiduelle (µS/cm)', r.cond) + eChamp('e-hr', 'HR (%)', r.hr) + eSelect('e-cryst', 'Re-cristallisation', 'r-cryst') + '</div>' +
+    '<label>Observations</label><input type="text" id="e-obs" value="' + esc(r.obs || '') + '">' +
+    '<div class="btn-row"><button class="btn btn-p" onclick="validerSechage(\'' + lid + '\',' + i + ')">Enregistrer</button><button class="btn" onclick="fermerModal()">Annuler</button></div>');
+  gid('e-cryst').value = r.cryst || '';
+}
+function validerSechage(lid, i) {
+  var lot = gL(lid), r = lot && lot.sechages[i]; if (!r) return;
+  var n = {}; for (var k in r) n[k] = r[k];
+  n.date = gid('e-date').value; n.num = eNum('e-jp') || 0; n.cond = eNum('e-cond'); n.hr = eNum('e-hr'); n.cryst = gid('e-cryst').value; n.obs = gid('e-obs').value;
+  if (!n.date || n.date > aujourdhui()) { alert('Date invalide.'); return; }
+  showLoading('Modification…');
+  var maj = n.notionPageId ? notionFetch('/pages/' + n.notionPageId, 'PATCH', {properties: Object.assign({'Nom': {title: [{text: {content: 'Séchage J+' + n.num + ' - ' + (lot.ref || lot.int)}}]}}, propsSechage(n, true))}) : Promise.resolve();
+  maj.then(function() {
+    lot.sechages[i] = n; lot.sechages.sort(function(a, b) { return (a.date || '').localeCompare(b.date || ''); });
+    hideLoading(); fermerModal(); affMes(lot); setStatus('Contrôle modifié', 'ok');
+  }).catch(function(e) { hideLoading(); setStatus('Modification non enregistrée : ' + e.message, 'error'); });
 }
 
 // ============================================================
@@ -1142,12 +1211,12 @@ function affMes(lot) {
   gid('mes-list').innerHTML = (!lot.mesures || !lot.mesures.length) ? '<div style="font-size:11px;color:#4A5F72;padding:6px 0">Aucun bain.</div>' :
     '<div class="mlist">' + lot.mesures.map(function(m, i) {
       var k = computeKadj(m, lot);
-      return '<div class="mlist-row"><span>' + m.date + ' J+' + m.jplus + ' B.' + m.cycle + ' - Cond. ' + (m.cond != null ? m.cond + ' µS/cm' : '-') + ' K<sub>adj</sub> ' + (k != null ? k.toFixed(2) : '-') + '</span><button class="x-btn" onclick="delM(\'' + lot.id + '\',' + i + ')">✕</button></div>';
+      return '<div class="mlist-row"><span>' + m.date + ' J+' + m.jplus + ' B.' + m.cycle + ' - Cond. ' + (m.cond != null ? m.cond + ' µS/cm' : '-') + ' K<sub>adj</sub> ' + (k != null ? k.toFixed(2) : '-') + '</span><span style="white-space:nowrap"><button class="x-btn" title="Modifier" onclick="editerBain(\'' + lot.id + '\',' + i + ')">✎</button><button class="x-btn" title="Supprimer" onclick="delM(\'' + lot.id + '\',' + i + ')">✕</button></span></div>';
     }).join('') + '</div>';
   var sechs = lot.sechages || [];
   gid('sech-list').innerHTML = (!sechs.length) ? '<div style="font-size:11px;color:#4A5F72;padding:6px 0">Aucun contrôle séchage.</div>' :
     '<div class="mlist">' + sechs.map(function(r, i) {
-      return '<div class="mlist-row"><span>' + r.date + ' J+' + r.num + ' - Cond. résid. ' + (r.cond || '-') + ' µS/cm | Cryst.: ' + (r.cryst || '-') + '</span><button class="x-btn" onclick="delSech(\'' + lot.id + '\',' + i + ')">✕</button></div>';
+      return '<div class="mlist-row"><span>' + r.date + ' J+' + r.num + ' - Cond. résid. ' + (r.cond || '-') + ' µS/cm | Cryst.: ' + (r.cryst || '-') + '</span><span style="white-space:nowrap"><button class="x-btn" title="Modifier" onclick="editerSechage(\'' + lot.id + '\',' + i + ')">✎</button><button class="x-btn" title="Supprimer" onclick="delSech(\'' + lot.id + '\',' + i + ')">✕</button></span></div>';
     }).join('') + '</div>';
 }
 
@@ -2041,5 +2110,6 @@ document.addEventListener('input', function(e) {
 init();
 
 </script>
+<div class="modal-bg" id="modal" onclick="if(event.target===this)fermerModal()"><div class="modal"><div id="modal-body"></div></div></div>
 </body>
 </html>
