@@ -59,6 +59,7 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
 .a-alert{background:#FDECEA;border-color:#F1BABA;color:#7A1A1A}
 .a-info{background:#E6F2FA;border-color:#A8CFEA;color:#0A3D5C}
 /* AUTH BAR */
+.metric-lien{cursor:pointer;transition:border-color .15s}.metric-lien:hover{border-color:#125c8a!important;background:#E6F2FA!important}
 .op-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#4A5F72;margin-bottom:10px}
 .dossier-item{cursor:pointer}.dossier-barre{width:90px;height:5px;background:#E6EEF4;border-radius:3px;overflow:hidden}.dossier-barre span{display:block;height:100%;background:#27623A}
 .tri-bar{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px}.tri-bar select{font-size:11px;padding:2px 6px;margin-left:4px;width:auto;display:inline-block}.tri-bar label{display:flex;align-items:center;gap:4px;margin:0}
@@ -232,6 +233,12 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
 <div class="page" id="page-dossier">
   <div class="sh"><h2 id="dossier-titre">Dossier</h2><button class="btn btn-sm" onclick="A.dossier=null;showPage('accueil')">← Accueil</button></div>
   <div id="dossier-body"></div>
+</div>
+
+<!-- LISTE FILTRÉE (compteurs « à faire aujourd'hui » / « dans les 7 jours ») -->
+<div class="page" id="page-filtre">
+  <div class="sh"><h2 id="filtre-titre">À faire aujourd'hui</h2><button class="btn btn-sm" onclick="retourFiltre()">← Retour</button></div>
+  <div id="filtre-body"></div>
 </div>
 
 <!-- NOUVEAU OBJET -->
@@ -993,6 +1000,7 @@ function showPage(id) {
   if (id === 'saisie' || id === 'rapport') fillS();
   if (id === 'accueil') ref();
   if (id === 'dossier') renderDossier();
+  if (id === 'filtre') renderFiltre();
   if (id === 'config') afficherAppKey();
   if (id === 'config') renderCfgNotion();
 }
@@ -1104,10 +1112,12 @@ function resumeLots(lots) {
   });
   return r;
 }
-function metriques(r, libelle) {
+// portee : nom du dossier, ou '' pour tous les objets. Les deux premiers compteurs ouvrent la liste des objets concernés.
+function metriques(r, libelle, portee) {
+  var pt = ' data-portee="' + esc(portee || '') + '"';
   return '<div class="resume">' +
-    '<div class="metric"><div class="metric-val">' + r.aFaire + '</div><div class="metric-lbl">à faire aujourd\'hui' + (r.retard ? ' (dont ' + r.retard + ' en retard)' : '') + '</div></div>' +
-    '<div class="metric"><div class="metric-val">' + r.semaine + '</div><div class="metric-lbl">dans les 7 jours</div></div>' +
+    '<div class="metric metric-lien" title="Voir les objets à traiter aujourd\'hui" data-filtre="auj"' + pt + ' onclick="ouvrirFiltre(this.dataset.filtre,this.dataset.portee)"><div class="metric-val">' + r.aFaire + '</div><div class="metric-lbl">à faire aujourd\'hui' + (r.retard ? ' (dont ' + r.retard + ' en retard)' : '') + ' ›</div></div>' +
+    '<div class="metric metric-lien" title="Voir les objets à traiter dans les 7 jours" data-filtre="sem"' + pt + ' onclick="ouvrirFiltre(this.dataset.filtre,this.dataset.portee)"><div class="metric-val">' + r.semaine + '</div><div class="metric-lbl">dans les 7 jours ›</div></div>' +
     '<div class="metric"><div class="metric-val">' + r.enCours.length + '</div><div class="metric-lbl">' + libelle + '</div></div></div>';
 }
 function carteDossier(nom, lots) {
@@ -1130,15 +1140,33 @@ function renderDossier() {
   var cmp = tri === 'num' ? function(a, b) { return triNaturel(a.lot, b.lot); }
     : function(a, b) { var da = a.ev.due || '9999', db = b.ev.due || '9999'; return da.localeCompare(db) || triNaturel(a.lot, b.lot); };
   r.enCours.sort(cmp); r.termines.sort(function(a, b) { return triNaturel(a.lot, b.lot); });
-  box.innerHTML = metriques(r, 'objets en cours') +
+  box.innerHTML = metriques(r, 'objets en cours', nom) +
     '<div class="tri-bar"><span class="muted">' + lots.length + ' objets</span><label class="muted">Tri <select onchange="A.triDossier=this.value;renderDossier()">' +
       '<option value="num"' + (tri === 'num' ? ' selected' : '') + '>Numéro (1 → n)</option><option value="urg"' + (tri === 'urg' ? ' selected' : '') + '>Urgence</option></select></label></div>' +
     '<div class="lot-list">' + (r.enCours.map(function(x) { return carteLot(x.lot, x.ev); }).join('') || '<div class="muted">Aucun objet en cours.</div>') + '</div>' +
     (r.termines.length ? '<details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-weight:600">Objets terminés (' + r.termines.length + ')</summary><div class="lot-list" style="margin-top:8px">' +
       r.termines.map(function(x) { return carteLot(x.lot, x.ev); }).join('') + '</div></details>' : '');
 }
+// Liste filtrée : objets à traiter aujourd'hui (retards compris) ou dans les 7 jours, tous dossiers confondus ou pour un dossier
+function ouvrirFiltre(f, portee) {
+  A.filtre = {f: f, portee: portee || '', retour: gid('page-dossier').classList.contains('active') ? 'dossier' : 'accueil'};
+  showPage('filtre');
+}
+function renderFiltre() {
+  var F = A.filtre || {f: 'auj', portee: ''}, box = gid('filtre-body'); if (!box) return;
+  var today = aujourdhui(), fin = addJours(today, 7), prio = {bain: 0, sortir: 1, clore: 2, releve: 3, sechage: 4, demarrer: 5};
+  var lots = A.lots.filter(function(l) { return !F.portee || cleDossier(l) === F.portee; });
+  var L = resumeLots(lots).enCours.filter(function(x) { var d = x.ev.due; return d && (F.f === 'auj' ? d <= today : d > today && d <= fin); });
+  L.sort(function(a, b) { return (b.ev.retard || 0) - (a.ev.retard || 0) || (a.ev.due || '').localeCompare(b.ev.due || '') || prio[a.ev.code] - prio[b.ev.code] || TRI_NAT.compare(cleDossier(a.lot), cleDossier(b.lot)) || triNaturel(a.lot, b.lot); });
+  gid('filtre-titre').textContent = (F.f === 'auj' ? 'À faire aujourd\'hui' : 'Dans les 7 jours') + (F.portee ? ' - ' + F.portee : '');
+  var ret = L.filter(function(x) { return x.ev.retard > 0; }).length;
+  box.innerHTML = '<div class="muted" style="margin-bottom:8px">' + L.length + ' objet' + (L.length > 1 ? 's' : '') + (ret ? ', dont <span class="late">' + ret + ' en retard</span>' : '') + (F.f === 'auj' ? ' (retards en premier)' : '') + '</div>' +
+    '<div class="lot-list">' + (L.map(function(x) { return carteLot(x.lot, x.ev); }).join('') || '<div class="muted">Rien à faire' + (F.f === 'auj' ? ' aujourd\'hui' : ' dans les 7 jours') + '.</div>') + '</div>';
+}
+function retourFiltre() { if (A.filtre && A.filtre.retour === 'dossier' && A.dossier) showPage('dossier'); else showPage('accueil'); }
+
 // Retour depuis la saisie : vers le dossier d'origine s'il y en a un
-function retourSaisie() { var l = gL(gid('s-sel') ? gid('s-sel').value : ''); if (l && A.dossier && cleDossier(l) === A.dossier && dossiersMulti()[A.dossier]) showPage('dossier'); else { A.dossier = null; showPage('accueil'); } }
+function retourSaisie() { if (A.depuisFiltre) { A.depuisFiltre = false; showPage('filtre'); return; } var l = gL(gid('s-sel') ? gid('s-sel').value : ''); if (l && A.dossier && cleDossier(l) === A.dossier && dossiersMulti()[A.dossier]) showPage('dossier'); else { A.dossier = null; showPage('accueil'); } }
 
 function ref() {
   var c = gid('lots-list'), ct = gid('lots-termines'), rs = gid('accueil-resume');
@@ -1148,7 +1176,7 @@ function ref() {
     if (ct) ct.innerHTML = ''; if (rs) rs.innerHTML = ''; return;
   }
   var today = aujourdhui(), tout = resumeLots(A.lots), grp = dossiersMulti();
-  if (rs) rs.innerHTML = metriques(tout, 'objets en cours');
+  if (rs) rs.innerHTML = metriques(tout, 'objets en cours', '');
   // Une entrée par dossier (opération à plusieurs objets), une entrée par objet isolé
   var prio = {bain: 0, sortir: 1, clore: 2, releve: 3, sechage: 4, demarrer: 5}, items = [], finis = [];
   Object.keys(grp).forEach(function(nom) {
@@ -1168,6 +1196,7 @@ function ref() {
   if (ct) ct.innerHTML = finis.length ? '<details><summary class="muted" style="cursor:pointer;font-weight:600">Terminés (' + finis.length + ')</summary><div class="lot-list" style="margin-top:8px">' +
     finis.map(function(x) { return x.html; }).join('') + '</div></details>' : '';
   if (gid('page-dossier') && gid('page-dossier').classList.contains('active')) renderDossier();
+  if (gid('page-filtre') && gid('page-filtre').classList.contains('active')) renderFiltre();
   syncEcheances();
 }
 function carteLot(lot, ev) {
@@ -1265,7 +1294,7 @@ function delLot(id) {
   });
 }
 
-function ouvrirLot(id) { showPage('saisie'); fillS(); var s = gid('s-sel'); if (s) { s.value = id; chargerLot(); } }
+function ouvrirLot(id) { A.depuisFiltre = gid('page-filtre').classList.contains('active'); showPage('saisie'); fillS(); var s = gid('s-sel'); if (s) { s.value = id; chargerLot(); } }
 
 function autoFillBain(lot) {
   if (!lot) return;
