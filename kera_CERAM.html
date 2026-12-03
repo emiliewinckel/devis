@@ -59,6 +59,9 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
 .a-alert{background:#FDECEA;border-color:#F1BABA;color:#7A1A1A}
 .a-info{background:#E6F2FA;border-color:#A8CFEA;color:#0A3D5C}
 /* AUTH BAR */
+.op-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#4A5F72;margin-bottom:10px}
+.dossier-item{cursor:pointer}.dossier-barre{width:90px;height:5px;background:#E6EEF4;border-radius:3px;overflow:hidden}.dossier-barre span{display:block;height:100%;background:#27623A}
+.tri-bar{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px}.tri-bar select{font-size:11px;padding:2px 6px;margin-left:4px;width:auto;display:inline-block}.tri-bar label{display:flex;align-items:center;gap:4px;margin:0}
 .auth-bar{background:#E6F2FA;border:0.5px solid #A8CFEA;border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .auth-name{font-size:13px;font-weight:600;color:#0A3D5C}
 .auth-email{font-size:11px;color:#4A5F72}
@@ -217,12 +220,18 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
 
 <!-- ACCUEIL -->
 <div class="page active" id="page-accueil">
-  <div class="auth-bar"><div><div class="auth-name" id="auth-name">Non connecté</div><div class="auth-email" id="auth-email">Connectez-vous pour synchroniser</div></div><div style="display:flex;gap:6px"><button class="btn btn-p btn-sm" onclick="handleAuth()">Connexion</button><button class="btn btn-sm btn-d" id="btn-lo" style="display:none" onclick="logout()">Déconnexion</button></div></div>
+  <div class="op-bar"><span id="op-line">Opérateur : -</span><button class="btn btn-sm" onclick="changerOperateur()">Changer d'opérateur</button></div>
   <div class="sh"><h2>Objets en cours</h2><button class="btn btn-p btn-sm" onclick="showPage('nouveau')">+ Nouvel objet</button></div>
   <div id="notion-status" class="alert a-info" style="display:none;margin-bottom:9px"></div>
   <div id="accueil-resume"></div>
   <div id="lots-list" class="lot-list"></div>
   <div id="lots-termines" style="margin-top:12px"></div>
+</div>
+
+<!-- DOSSIER (objets d'une même opération) -->
+<div class="page" id="page-dossier">
+  <div class="sh"><h2 id="dossier-titre">Dossier</h2><button class="btn btn-sm" onclick="A.dossier=null;showPage('accueil')">← Accueil</button></div>
+  <div id="dossier-body"></div>
 </div>
 
 <!-- NOUVEAU OBJET -->
@@ -232,7 +241,7 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
     <div class="card-title">Identification</div>
     <div class="row"><div><label>Type</label><select id="lot-type"><option value="objet">Objet unique</option><option value="lot">Lot de fragments</option></select></div><div><label>Numéro d'inventaire</label><input type="text" id="lot-ref" placeholder="ex : M.P.2004.17.42"></div></div>
     <div class="row solo"><div><label>Désignation</label><input type="text" id="lot-int" placeholder="ex : Cône funéraire, terre cuite, Égypte"></div></div>
-    <div class="row"><div><label>Opération / Collection</label><input type="text" id="lot-op" placeholder="Musée de Picardie - Lot 4"></div><div><label>Responsable</label><input type="text" id="lot-resp" placeholder="Nom restauratrice"></div></div>
+    <div class="row"><div><label>Opération / Collection</label><input type="text" id="lot-op" list="dl-ops" placeholder="Musée de Picardie - Lot 4"><datalist id="dl-ops"></datalist></div><div><label>Responsable</label><input type="text" id="lot-resp" placeholder="Nom restauratrice"></div></div>
     <div class="row trio"><div><label>Date début</label><input type="date" id="lot-dd"></div><div><label>Masse sèche (g)</label><input type="number" id="lot-poids" placeholder="ex : 145" step="0.1" oninput="updKadjInfo();suggererVolume()"></div><div><label>Volume bain (L)</label><input type="number" id="lot-vol" placeholder="ex : 2" step="0.1" oninput="updKadjInfo()"></div></div>
     <div id="ratio-info" style="font-size:10px;color:#4A5F72;margin-bottom:4px"></div>
     <div id="vol-suggestion" style="display:none;background:#eef4e8;border:1px solid #c0dd97;border-radius:6px;padding:7px 10px;font-size:11px;color:#27500a;margin-bottom:8px">
@@ -251,7 +260,7 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
 
 <!-- SAISIE -->
 <div class="page" id="page-saisie">
-  <div class="sh"><h2>Saisir un bain</h2><button class="btn btn-sm" onclick="showPage('accueil')">← Retour</button></div>
+  <div class="sh"><h2>Saisir un bain</h2><button class="btn btn-sm" onclick="retourSaisie()">← Retour</button></div>
   <div class="card" style="margin-bottom:9px"><div class="card-title">Objet concerné</div><select id="s-sel" onchange="chargerLot()"><option value="">- Sélectionner -</option></select><div id="lot-ctx" style="display:none;margin-top:8px;font-size:11px;line-height:1.7"></div><div id="lot-ctx-btns" style="display:none;margin-top:8px"></div><div id="lot-argos"></div></div>
   <div id="s-zone" style="display:none">
     <div class="tabs">
@@ -397,8 +406,8 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
     </div>
   </div>
 
-  <div class="card"><div class="card-title">Compte</div>
-    <div class="btn-row"><button class="btn btn-p btn-sm" onclick="handleAuth()">Connexion</button><button class="btn btn-sm btn-d" id="btn-lo2" style="display:none" onclick="logout()">Déconnexion</button></div>
+  <div class="card"><div class="card-title">Opérateur</div>
+    <div class="btn-row"><button class="btn btn-sm" onclick="changerOperateur()">Changer d'opérateur</button></div>
   </div>
   <div class="card"><div class="card-title">Seuils K<sub>adj</sub></div>
     <div class="row"><div><label>Seuil plateau K<sub>adj</sub></label><input type="number" id="cfg-kadj" value="2" step="0.1" oninput="saveCfg()"></div><div><label>Nb. bains consécutifs négatifs requis</label><input type="number" id="cfg-cons" value="3" min="2" max="5" oninput="saveCfg()"></div></div>
@@ -707,6 +716,7 @@ function loadAllBains() {
   return queryAllPages(A.dbBainsId).then(function(pages) {
     // Répartir les bains dans les lots correspondants
     A.lots.forEach(function(lot) { lot.mesures = []; lot.sechages = []; });
+    A.bainsOp = pages.some(function(pg) { return pg.properties && 'Opérateur' in pg.properties; });
     pages.forEach(function(page) {
       var p = page.properties || {};
       function txt(prop) {
@@ -731,7 +741,8 @@ function loadAllBains() {
           cond:   num('Conductivité µS/cm'),
           cryst:  sel('Cristallisations'),
           hr:     num('HR (%)'),
-          obs:    txt('Observations')
+          obs:    txt('Observations'),
+          operateur: txt('Opérateur')
         });
       } else {
         var cond = num('Conductivité µS/cm');
@@ -751,7 +762,8 @@ function loadAllBains() {
           cl:     sel('Cl-'),
           no3:    sel('NO3-'),
           so4:    sel('SO4--'),
-          obs:    txt('Observations')
+          obs:    txt('Observations'),
+          operateur: txt('Opérateur')
         });
       }
     });
@@ -849,6 +861,7 @@ function propsBain(m, vider) {
   N('Conductivité µS/cm', m.cond); N('C0 µS/cm', m.cond0); N('Kadj', m.kadj != null ? parseFloat(m.kadj.toFixed(4)) : null);
   S('Type eau', m.eau); S('Cl-', m.cl); S('NO3-', m.no3); S('SO4--', m.so4);
   if (m.obs || vider) p['Observations'] = {rich_text: m.obs ? [{text: {content: m.obs.substring(0, 1900)}}] : []};
+  if (A.bainsOp && m.operateur) p['Opérateur'] = {rich_text: [{text: {content: m.operateur}}]};
   return p;
 }
 function propsSechage(r, vider) {
@@ -857,6 +870,7 @@ function propsSechage(r, vider) {
   N('J+', r.num); N('Conductivité µS/cm', r.cond); N('HR (%)', r.hr);
   if (r.cryst) p['Cristallisations'] = {select: {name: r.cryst}}; else if (vider) p['Cristallisations'] = {select: null};
   if (r.obs || vider) p['Observations'] = {rich_text: r.obs ? [{text: {content: r.obs.substring(0, 1900)}}] : []};
+  if (A.bainsOp && r.operateur) p['Opérateur'] = {rich_text: [{text: {content: r.operateur}}]};
   return p;
 }
 
@@ -978,6 +992,7 @@ function showPage(id) {
   document.querySelectorAll('.nav button').forEach(function(b, i) { b.classList.toggle('active', i === ix[id]); });
   if (id === 'saisie' || id === 'rapport') fillS();
   if (id === 'accueil') ref();
+  if (id === 'dossier') renderDossier();
   if (id === 'config') afficherAppKey();
   if (id === 'config') renderCfgNotion();
 }
@@ -1045,29 +1060,114 @@ function _echRun() {
     .then(function() { setTimeout(_echRun, 350); });
 }
 
+// ============================================================
+// OPÉRATEUR (traçabilité des saisies, comme dans KORE)
+// ============================================================
+function operateur() { return A.user && (A.user.name || A.user.email) || ''; }
+function majOperateur() {
+  var el = gid('op-line');
+  if (el) el.innerHTML = A.user ? 'Opérateur : <b>' + esc(A.user.name || A.user.email) + '</b> - enregistré avec chaque saisie' : 'Opérateur non renseigné - <span class="late">les saisies ne seront pas signées</span>';
+}
+function changerOperateur() {
+  var n = prompt('Nom de l\'opérateur (enregistré avec chaque saisie sur cet appareil) :', A.user ? (A.user.name || '') : '');
+  if (n == null) return;
+  n = n.trim();
+  A.user = n ? {name: n} : null;
+  try { if (A.user) localStorage.setItem('kera_user', JSON.stringify(A.user)); else localStorage.removeItem('kera_user'); } catch (e) {}
+  majOperateur();
+}
+
+// ============================================================
+// DOSSIERS : objets regroupés par « Opération / Collection »
+// (ex. 58 céramiques du musée de Picardie = une ligne à l'accueil, détail dans la page du dossier)
+// ============================================================
+var TRI_NAT = (window.Intl && Intl.Collator) ? new Intl.Collator('fr', {numeric: true, sensitivity: 'base'}) : {compare: function(a, b) { return a < b ? -1 : a > b ? 1 : 0; }};
+function cleDossier(l) { return (l.operation || '').trim(); }
+// Tri « de 1 à n » : désignation puis n° d'inventaire, en tenant compte des nombres (CER-2 avant CER-10)
+function triNaturel(a, b) { return TRI_NAT.compare(a.int || '', b.int || '') || TRI_NAT.compare(a.ref || '', b.ref || ''); }
+function dossiersMulti() {
+  var g = {};
+  A.lots.forEach(function(l) { var k = cleDossier(l); if (k) (g[k] = g[k] || []).push(l); });
+  Object.keys(g).forEach(function(k) { if (g[k].length < 2) delete g[k]; });
+  return g;
+}
+function resumeLots(lots) {
+  var today = aujourdhui(), r = {enCours: [], termines: [], aFaire: 0, retard: 0, semaine: 0, due: null};
+  lots.forEach(function(l) {
+    var ev = evalLot(l);
+    if (ev.code === 'aucune') { r.termines.push({lot: l, ev: ev}); return; }
+    r.enCours.push({lot: l, ev: ev});
+    if (ev.due && ev.due <= today) r.aFaire++;
+    if (ev.retard > 0) r.retard++;
+    if (ev.due && ev.due > today && ev.due <= addJours(today, 7)) r.semaine++;
+    if (ev.due && (!r.due || ev.due < r.due)) r.due = ev.due;
+  });
+  return r;
+}
+function metriques(r, libelle) {
+  return '<div class="resume">' +
+    '<div class="metric"><div class="metric-val">' + r.aFaire + '</div><div class="metric-lbl">à faire aujourd\'hui' + (r.retard ? ' (dont ' + r.retard + ' en retard)' : '') + '</div></div>' +
+    '<div class="metric"><div class="metric-val">' + r.semaine + '</div><div class="metric-lbl">dans les 7 jours</div></div>' +
+    '<div class="metric"><div class="metric-val">' + r.enCours.length + '</div><div class="metric-lbl">' + libelle + '</div></div></div>';
+}
+function carteDossier(nom, lots) {
+  var r = resumeLots(lots), n = lots.length, today = aujourdhui(), quand = '';
+  if (r.due) quand = r.aFaire ? '<b>' + r.aFaire + ' à faire aujourd\'hui</b>' + (r.retard ? ' <span class="late">(dont ' + r.retard + ' en retard)</span>' : '') : 'prochaine action le ' + fDate(r.due);
+  var fini = !r.enCours.length, k = esc(nom).replace(/'/g, '&#39;');
+  return '<div class="lot-item planning dossier-item" onclick="ouvrirDossier(this.dataset.nom)" data-nom="' + esc(nom) + '"><div class="lot-click"><div class="lot-name">📁 ' + esc(nom) + '</div>' +
+    '<div class="lot-sub">' + n + ' objets' + (r.termines.length ? ' · ' + r.termines.length + ' terminé' + (r.termines.length > 1 ? 's' : '') : '') + '</div>' +
+    (fini ? '' : '<div class="lot-next">▶ ' + quand + '</div>') + '</div>' +
+    '<div class="lot-right"><span class="badge ' + (fini ? 'b-ok' : r.retard ? 'b-alert' : 'b-neu') + '">' + (fini ? 'Dossier terminé' : r.enCours.length + ' en cours') + '</span>' +
+    '<div class="dossier-barre"><span style="width:' + Math.round(r.termines.length / n * 100) + '%"></span></div></div></div>';
+}
+function ouvrirDossier(nom) { A.dossier = nom; showPage('dossier'); }
+function renderDossier() {
+  var nom = A.dossier, box = gid('dossier-body'); if (!box) return;
+  var lots = A.lots.filter(function(l) { return cleDossier(l) === nom; });
+  gid('dossier-titre').textContent = nom || 'Dossier';
+  if (!lots.length) { box.innerHTML = '<div class="muted">Aucun objet dans ce dossier.</div>'; return; }
+  var r = resumeLots(lots), tri = A.triDossier || 'num', today = aujourdhui();
+  var cmp = tri === 'num' ? function(a, b) { return triNaturel(a.lot, b.lot); }
+    : function(a, b) { var da = a.ev.due || '9999', db = b.ev.due || '9999'; return da.localeCompare(db) || triNaturel(a.lot, b.lot); };
+  r.enCours.sort(cmp); r.termines.sort(function(a, b) { return triNaturel(a.lot, b.lot); });
+  box.innerHTML = metriques(r, 'objets en cours') +
+    '<div class="tri-bar"><span class="muted">' + lots.length + ' objets</span><label class="muted">Tri <select onchange="A.triDossier=this.value;renderDossier()">' +
+      '<option value="num"' + (tri === 'num' ? ' selected' : '') + '>Numéro (1 → n)</option><option value="urg"' + (tri === 'urg' ? ' selected' : '') + '>Urgence</option></select></label></div>' +
+    '<div class="lot-list">' + (r.enCours.map(function(x) { return carteLot(x.lot, x.ev); }).join('') || '<div class="muted">Aucun objet en cours.</div>') + '</div>' +
+    (r.termines.length ? '<details style="margin-top:12px"><summary class="muted" style="cursor:pointer;font-weight:600">Objets terminés (' + r.termines.length + ')</summary><div class="lot-list" style="margin-top:8px">' +
+      r.termines.map(function(x) { return carteLot(x.lot, x.ev); }).join('') + '</div></details>' : '');
+}
+// Retour depuis la saisie : vers le dossier d'origine s'il y en a un
+function retourSaisie() { var l = gL(gid('s-sel') ? gid('s-sel').value : ''); if (l && A.dossier && cleDossier(l) === A.dossier && dossiersMulti()[A.dossier]) showPage('dossier'); else { A.dossier = null; showPage('accueil'); } }
+
 function ref() {
   var c = gid('lots-list'), ct = gid('lots-termines'), rs = gid('accueil-resume');
+  var dl = gid('dl-ops'); if (dl) { var ops = {}; A.lots.forEach(function(l) { var k = cleDossier(l); if (k) ops[k] = 1; }); dl.innerHTML = Object.keys(ops).sort(TRI_NAT.compare).map(function(k) { return '<option value="' + esc(k) + '">'; }).join(''); }
   if (!A.lots.length) {
     c.innerHTML = '<div class="empty-s"><div style="font-size:32px;opacity:0.3;margin-bottom:9px">🏺</div><p style="font-size:12px;font-weight:500">' + (A.notionToken ? 'Aucun objet - créez-en un !' : '⚠ Configurez votre token Notion dans ⚙ Config.') + '</p></div>';
     if (ct) ct.innerHTML = ''; if (rs) rs.innerHTML = ''; return;
   }
-  var today = aujourdhui(), enCours = [], termines = [];
-  A.lots.forEach(function(l) { var ev = evalLot(l); (ev.code === 'aucune' ? termines : enCours).push({lot: l, ev: ev}); });
-  var prio = {bain: 0, sortir: 1, clore: 2, releve: 3, sechage: 4, demarrer: 5};
-  enCours.sort(function(a, b) {
-    var da = a.ev.due || '9999', db = b.ev.due || '9999', ua = da <= today ? 0 : 1, ub = db <= today ? 0 : 1;
-    return ua - ub || (ua === 0 ? prio[a.ev.code] - prio[b.ev.code] : 0) || da.localeCompare(db) || (a.lot.ref || '').localeCompare(b.lot.ref || '');
+  var today = aujourdhui(), tout = resumeLots(A.lots), grp = dossiersMulti();
+  if (rs) rs.innerHTML = metriques(tout, 'objets en cours');
+  // Une entrée par dossier (opération à plusieurs objets), une entrée par objet isolé
+  var prio = {bain: 0, sortir: 1, clore: 2, releve: 3, sechage: 4, demarrer: 5}, items = [], finis = [];
+  Object.keys(grp).forEach(function(nom) {
+    var r = resumeLots(grp[nom]), h = carteDossier(nom, grp[nom]);
+    if (!r.enCours.length) { finis.push({nom: nom, html: h}); return; }
+    var best = r.enCours.slice().sort(function(a, b) { return (a.ev.due || '9999').localeCompare(b.ev.due || '9999') || prio[a.ev.code] - prio[b.ev.code]; })[0];
+    items.push({due: best.ev.due || '9999', code: best.ev.code, nom: nom, html: h});
   });
-  var aFaire = enCours.filter(function(x) { return x.ev.due && x.ev.due <= today; }).length;
-  var retard = enCours.filter(function(x) { return x.ev.retard > 0; }).length;
-  var semaine = enCours.filter(function(x) { return x.ev.due && x.ev.due > today && x.ev.due <= addJours(today, 7); }).length;
-  if (rs) rs.innerHTML = '<div class="resume">' +
-    '<div class="metric"><div class="metric-val">' + aFaire + '</div><div class="metric-lbl">à faire aujourd\'hui' + (retard ? ' (dont ' + retard + ' en retard)' : '') + '</div></div>' +
-    '<div class="metric"><div class="metric-val">' + semaine + '</div><div class="metric-lbl">dans les 7 jours</div></div>' +
-    '<div class="metric"><div class="metric-val">' + enCours.length + '</div><div class="metric-lbl">objets en cours</div></div></div>';
-  c.innerHTML = enCours.map(function(x) { return carteLot(x.lot, x.ev); }).join('') || '<div class="muted">Aucun objet en cours.</div>';
-  if (ct) ct.innerHTML = termines.length ? '<details><summary class="muted" style="cursor:pointer;font-weight:600">Objets terminés (' + termines.length + ')</summary><div class="lot-list" style="margin-top:8px">' +
-    termines.map(function(x) { return carteLot(x.lot, x.ev); }).join('') + '</div></details>' : '';
+  tout.enCours.forEach(function(x) { if (!grp[cleDossier(x.lot)]) items.push({due: x.ev.due || '9999', code: x.ev.code, nom: x.lot.ref || '', html: carteLot(x.lot, x.ev)}); });
+  tout.termines.forEach(function(x) { if (!grp[cleDossier(x.lot)]) finis.push({nom: x.lot.int || '', html: carteLot(x.lot, x.ev)}); });
+  items.sort(function(a, b) {
+    var ua = a.due <= today ? 0 : 1, ub = b.due <= today ? 0 : 1;
+    return ua - ub || (ua === 0 ? prio[a.code] - prio[b.code] : 0) || a.due.localeCompare(b.due) || TRI_NAT.compare(a.nom, b.nom);
+  });
+  c.innerHTML = items.map(function(x) { return x.html; }).join('') || '<div class="muted">Aucun objet en cours.</div>';
+  finis.sort(function(a, b) { return TRI_NAT.compare(a.nom, b.nom); });
+  if (ct) ct.innerHTML = finis.length ? '<details><summary class="muted" style="cursor:pointer;font-weight:600">Terminés (' + finis.length + ')</summary><div class="lot-list" style="margin-top:8px">' +
+    finis.map(function(x) { return x.html; }).join('') + '</div></details>' : '';
+  if (gid('page-dossier') && gid('page-dossier').classList.contains('active')) renderDossier();
   syncEcheances();
 }
 function carteLot(lot, ev) {
@@ -1076,7 +1176,7 @@ function carteLot(lot, ev) {
   var quand = '';
   if (ev.code !== 'aucune' && ev.due) quand = ev.retard > 0 ? ' - <span class="late">en retard de ' + ev.retard + ' j (prévu le ' + fDate(ev.due) + ')</span>' : ev.due <= aujourdhui() ? ' - <b>aujourd\'hui</b>' : ' - le ' + fDate(ev.due);
   var id = esc(lot.id);
-  return '<div class="lot-item planning"><div class="lot-click" onclick="ouvrirLot(\'' + id + '\')"><div class="lot-name">' + esc(lot.int) + '</div><div class="lot-sub">' + esc(lot.ref) + (lot.operation ? ' - ' + esc(lot.operation) : '') + '</div>' +
+  return '<div class="lot-item planning"><div class="lot-click" onclick="ouvrirLot(\'' + id + '\')"><div class="lot-name">' + esc(lot.int) + '</div><div class="lot-sub">' + esc(lot.ref) + (lot.operation && A.dossier !== cleDossier(lot) ? ' - ' + esc(lot.operation) : '') + '</div>' +
     (ev.code !== 'aucune' ? '<div class="lot-next">▶ <b>' + esc(ev.label) + '</b>' + quand + '</div>' : '') + '</div>' +
     '<div class="lot-right"><span class="badge ' + ev.cls + '">' + esc(ev.statut) + '</span><div class="lot-meta">' + meta + '</div>' +
     '<button class="x-btn" title="Supprimer" onclick="event.stopPropagation();delLot(\'' + id + '\')">✕</button></div></div>';
@@ -1141,7 +1241,7 @@ function computeKadj(m, lot) {
 
 function fillS() {
   var s1 = gid('s-sel'), s2 = gid('r-sel');
-  var opts = A.lots.map(function(l) { return '<option value="' + l.id + '">' + l.ref + ' - ' + l.int + '</option>'; }).join('');
+  var opts = A.lots.slice().sort(function(a, b) { return TRI_NAT.compare(cleDossier(a), cleDossier(b)) || triNaturel(a, b); }).map(function(l) { return '<option value="' + l.id + '">' + l.ref + ' - ' + l.int + '</option>'; }).join('');
   if (s1) s1.innerHTML = '<option value="">- Sélectionner -</option>' + opts;
   if (s2) s2.innerHTML = '<option value="">- Sélectionner -</option>' + opts;
 }
@@ -1210,7 +1310,7 @@ function affMes(lot) {
   gid('mes-list').innerHTML = (!lot.mesures || !lot.mesures.length) ? '<div style="font-size:11px;color:#4A5F72;padding:6px 0">Aucun bain.</div>' :
     '<div class="mlist">' + lot.mesures.map(function(m, i) {
       var k = computeKadj(m, lot);
-      return '<div class="mlist-row"><span>' + m.date + ' J+' + m.jplus + ' B.' + m.cycle + ' - Cond. ' + (m.cond != null ? m.cond + ' µS/cm' : '-') + ' K<sub>adj</sub> ' + (k != null ? k.toFixed(2) : '-') + '</span><span style="white-space:nowrap"><button class="x-btn" title="Modifier" onclick="editerBain(\'' + lot.id + '\',' + i + ')">✎</button><button class="x-btn" title="Supprimer" onclick="delM(\'' + lot.id + '\',' + i + ')">✕</button></span></div>';
+      return '<div class="mlist-row"><span>' + m.date + ' J+' + m.jplus + ' B.' + m.cycle + ' - Cond. ' + (m.cond != null ? m.cond + ' µS/cm' : '-') + ' K<sub>adj</sub> ' + (k != null ? k.toFixed(2) : '-') + (m.operateur ? ' · ' + esc(m.operateur) : '') + '</span><span style="white-space:nowrap"><button class="x-btn" title="Modifier" onclick="editerBain(\'' + lot.id + '\',' + i + ')">✎</button><button class="x-btn" title="Supprimer" onclick="delM(\'' + lot.id + '\',' + i + ')">✕</button></span></div>';
     }).join('') + '</div>';
   var sechs = lot.sechages || [];
   gid('sech-list').innerHTML = (!sechs.length) ? '<div style="font-size:11px;color:#4A5F72;padding:6px 0">Aucun contrôle séchage.</div>' :
@@ -1354,7 +1454,7 @@ function enregB() {
     temp: fv('b-tmp') || null, eau: gid('b-eau').value,
     cond: cond, cond0: c0, kadj: kadj,
     cl: gid('b-cl').value, no3: gid('b-no3').value, so4: gid('b-so4').value,
-    obs: gid('b-obs').value
+    obs: gid('b-obs').value, operateur: operateur()
   };
 
   showLoading('Enregistrement du bain…');
@@ -1390,7 +1490,7 @@ function enregSech() {
     cl: gid('r-cl') ? gid('r-cl').value : '',
     no3: gid('r-no3') ? gid('r-no3').value : '',
     hr: fv('r-hr') || null,
-    obs: gid('r-obs') ? gid('r-obs').value : ''
+    obs: gid('r-obs') ? gid('r-obs').value : '', operateur: operateur()
   };
   showLoading('Enregistrement du séchage…');
   createSechageInNotion(lot, s).then(function() {
@@ -1775,13 +1875,7 @@ function handleAuth() {
   alert('Connecté : ' + e);
 }
 function logout() { A.user = null; localStorage.removeItem('kera_user'); uAuth(); }
-function uAuth() {
-  var u = A.user;
-  gid('auth-name').textContent = u ? (u.name || u.email) : 'Non connecté';
-  gid('auth-email').textContent = u ? u.email + ' - données dans Notion' : 'Configurez le token Notion dans ⚙ Config';
-  var bl = gid('btn-lo'); if (bl) bl.style.display = u ? 'inline-flex' : 'none';
-  var bl2 = gid('btn-lo2'); if (bl2) bl2.style.display = u ? 'inline-flex' : 'none';
-}
+function uAuth() { majOperateur(); }
 
 function renderCfgNotion() {
   var el = gid('cfg-notion-token');
