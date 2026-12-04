@@ -60,6 +60,8 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
 .a-info{background:#E6F2FA;border-color:#A8CFEA;color:#0A3D5C}
 /* AUTH BAR */
 .metric-lien{cursor:pointer;transition:border-color .15s}.metric-lien:hover{border-color:#125c8a!important;background:#E6F2FA!important}
+.sub-title{font-size:11px;font-weight:600;color:#0A3D5C;margin-bottom:4px}
+.chk-nouv{display:flex;align-items:center;gap:6px;font-size:11px;margin:2px 0 8px;cursor:pointer}.chk-nouv input{width:auto;margin:0}
 .op-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#4A5F72;margin-bottom:10px}
 .dossier-item{cursor:pointer}.dossier-barre{width:90px;height:5px;background:#E6EEF4;border-radius:3px;overflow:hidden}.dossier-barre span{display:block;height:100%;background:#27623A}
 .tri-bar{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px}.tri-bar select{font-size:11px;padding:2px 6px;margin-left:4px;width:auto;display:inline-block}.tri-bar label{display:flex;align-items:center;gap:4px;margin:0}
@@ -284,6 +286,7 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
           <div class="card">
             <div class="card-title">Paramètres du bain</div>
             <div class="row trio"><div><label>Date</label><input type="date" id="b-date"></div><div><label>J+</label><input type="number" id="b-jp" placeholder="0" min="0"></div><div><label>Bain n°</label><input type="number" id="b-cy" value="1" min="1"></div></div>
+            <label class="chk-nouv"><input type="checkbox" id="b-nouv" onchange="majNouveauBain()"> <span>Eau changée : <b>nouveau bain</b></span> <span class="muted" id="b-nouv-info"></span></label>
             <div class="row"><div><label>Masse sèche de l'objet (g)</label><input type="number" id="b-masse" step="0.1" min="0" placeholder="ex : 145" oninput="majVolConseil();calcKadj()" onchange="enregistrerMasse()"></div><div id="b-volconseil" class="vol-conseil"></div></div>
             <div class="row trio"><div><label>Volume (L)</label><input type="number" id="b-vol" step="0.1" oninput="calcKadj();majVolConseil()"></div><div><label>Temp. (°C)</label><input type="number" id="b-tmp" step="0.5"></div><div><label>Type d'eau</label><select id="b-eau"><option value="robinet">Robinet</option><option value="demi">Déminéralisée</option><option value="distillee">Distillée</option></select></div></div>
           </div>
@@ -417,7 +420,10 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
     <div class="btn-row"><button class="btn btn-sm" onclick="changerOperateur()">Changer d'opérateur</button></div>
   </div>
   <div class="card"><div class="card-title">Seuils K<sub>adj</sub></div>
-    <div class="row"><div><label>Seuil plateau K<sub>adj</sub></label><input type="number" id="cfg-kadj" value="2" step="0.1" oninput="saveCfg()"></div><div><label>Nb. bains consécutifs négatifs requis</label><input type="number" id="cfg-cons" value="3" min="2" max="5" oninput="saveCfg()"></div></div>
+    <div class="row"><div><label>Seuil K<sub>adj</sub> de fin (au palier)</label><input type="number" id="cfg-kadj" value="2" step="0.1" oninput="saveCfg()"></div><div><label>Nb. bains consécutifs conformes requis</label><input type="number" id="cfg-cons" value="3" min="2" max="5" oninput="saveCfg()"></div></div>
+    <div class="sub-title" style="margin-top:8px">Palier de conductivité (changement d'eau)</div>
+    <div class="row trio"><div><label>Hausse maximale (%)</label><input type="number" id="cfg-dc" min="0" step="1" oninput="saveCfg()"></div><div><label>ou hausse maximale (µS/cm)</label><input type="number" id="cfg-dabs" min="0" step="1" oninput="saveCfg()"></div><div><label>Écart minimal entre mesures (j)</label><input type="number" id="cfg-jecart" min="1" step="1" oninput="saveCfg()"></div></div>
+    <div class="muted" style="font-size:10px">L'eau n'est changée que lorsque la conductivité nette (C − C₀) ne monte plus : hausse inférieure ou égale à ces valeurs entre deux mesures du même bain espacées de l'écart minimal. L'arrêt est validé quand les derniers bains, au palier, ont un K<sub>adj</sub> sous le seuil et des tests anioniques négatifs.</div>
   </div>
   <div class="card"><div class="card-title">Volume d'eau des bains</div>
     <div class="row"><div><label>Eau conseillée (L par kg d'objet)</label><input type="number" id="cfg-lkg" value="5" step="0.5" min="0.5" oninput="saveCfg()"></div><div><label>Minimum (L par kg)</label><input type="number" id="cfg-lkgmin" value="3" step="0.5" min="0.5" oninput="saveCfg()"></div></div>
@@ -487,7 +493,7 @@ var APP_KEY = detectAppKey();
 // État global (identique à l'original + IDs des bases Notion)
 var A = {
   lots: [],
-  cfg: {kadj: 2, cons: 3, litresKg: 5, litresKgMin: 3},
+  cfg: {kadj: 2, cons: 3, litresKg: 5, litresKgMin: 3, dc: 10, dabs: 5, jecart: 2},
   user: null,
   mc: null, rc: null, hc: null,
   lastLotId: null,
@@ -984,11 +990,14 @@ function sv() { /* données dans Notion */ }
 function saveCfg() {
   A.cfg.kadj = fv('cfg-kadj') || 2;
   A.cfg.cons = parseInt(gid('cfg-cons').value) || 3;
+  A.cfg.dc = fv('cfg-dc'); if (isNaN(A.cfg.dc)) A.cfg.dc = 10;
+  A.cfg.dabs = fv('cfg-dabs'); if (isNaN(A.cfg.dabs)) A.cfg.dabs = 5;
+  A.cfg.jecart = parseInt(gid('cfg-jecart').value) || 2;
   A.cfg.litresKg = fv('cfg-lkg') || 5;
   A.cfg.litresKgMin = fv('cfg-lkgmin') || 3;
   localStorage.setItem('kera_cfg', JSON.stringify(A.cfg));
 }
-function lCfg() { gid('cfg-kadj').value = A.cfg.kadj; gid('cfg-cons').value = A.cfg.cons; gid('cfg-lkg').value = A.cfg.litresKg || 5; gid('cfg-lkgmin').value = A.cfg.litresKgMin || 3; }
+function lCfg() { gid('cfg-kadj').value = A.cfg.kadj; gid('cfg-cons').value = A.cfg.cons; gid('cfg-dc').value = A.cfg.dc != null ? A.cfg.dc : 10; gid('cfg-dabs').value = A.cfg.dabs != null ? A.cfg.dabs : 5; gid('cfg-jecart').value = A.cfg.jecart || 2; gid('cfg-lkg').value = A.cfg.litresKg || 5; gid('cfg-lkgmin').value = A.cfg.litresKgMin || 3; }
 function genId() { return 'K' + Date.now().toString(36).toUpperCase(); }
 function gL(id) { return A.lots.find(function(l) { return l.id === id; }); }
 
@@ -1032,12 +1041,16 @@ function evalLot(lot) {
   } else if (!ms.length) {
     o = {code: 'demarrer', label: 'Mettre en place le bain 1', statut: 'À démarrer', cls: 'b-neu', due: lot.dateDebut && lot.dateDebut > today ? lot.dateDebut : today};
   } else {
-    var l = ms[ms.length - 1], k = computeKadj(l, lot), cons = checkConsecutiveNeg(lot);
-    if (k != null && k <= A.cfg.kadj && cons >= A.cfg.cons) o = {code: 'sortir', label: 'Sortir du bain et passer au séchage', statut: '✓ Arrêt validé', cls: 'b-ok', due: today};
-    else {
-      var st = 'En cours', cls = 'b-neu';
-      if (k != null) { if (k <= A.cfg.kadj) { st = 'Plateau atteint'; cls = 'b-ok'; } else if (k <= A.cfg.kadj * 3) { st = 'En cours'; cls = 'b-warn'; } else { st = 'Actif'; cls = 'b-alert'; } }
-      o = {code: 'releve', label: 'Relevé du bain ' + (parseInt(l.cycle, 10) || ms.length) + ' et changement d\'eau', statut: st, cls: cls, due: addJours(l.date, intervalleLot(lot))};
+    var bs = bainsDe(lot), b = bs[bs.length - 1], l = b.derniere, ep = etatPalier(lot, b), k = computeKadj(l, lot);
+    if (ep.palier) {
+      var nconf = bainsConformes(lot, bs, true);
+      if (k != null && k <= A.cfg.kadj && nconf >= A.cfg.cons) o = {code: 'sortir', label: 'Sortir du bain et passer au séchage', statut: '✓ Arrêt validé', cls: 'b-ok', due: today};
+      else o = {code: 'changer', label: 'Palier atteint : changer l\'eau (bain ' + (b.cycle + 1) + ')', statut: 'Palier - changer l\'eau', cls: 'b-alert', due: l.date && l.date < today ? l.date : today, palier: ep};
+    } else {
+      var st = 'Conductivité en hausse', cls = 'b-neu';
+      if (k != null) cls = k <= A.cfg.kadj ? 'b-ok' : k <= A.cfg.kadj * 3 ? 'b-warn' : 'b-alert';
+      if (ep.n < 2 || !ep.prev) st = 'Bain en cours';
+      o = {code: 'releve', label: 'Mesure de conductivité du bain ' + b.cycle + ' (sans changer l\'eau)', statut: st, cls: cls, due: addJours(l.date, intervalleLot(lot)), palier: ep};
     }
   }
   var r = o.due ? joursEntre(o.due, today) : 0; o.retard = r > 0 ? r : 0;
@@ -1154,7 +1167,7 @@ function ouvrirFiltre(f, portee) {
 }
 function renderFiltre() {
   var F = A.filtre || {f: 'auj', portee: ''}, box = gid('filtre-body'); if (!box) return;
-  var today = aujourdhui(), fin = addJours(today, 7), prio = {bain: 0, sortir: 1, clore: 2, releve: 3, sechage: 4, demarrer: 5};
+  var today = aujourdhui(), fin = addJours(today, 7), prio = {bain: 0, sortir: 1, changer: 1, clore: 2, releve: 3, sechage: 4, demarrer: 5};
   var lots = A.lots.filter(function(l) { return !F.portee || cleDossier(l) === F.portee; });
   var L = resumeLots(lots).enCours.filter(function(x) { var d = x.ev.due; return d && (F.f === 'auj' ? d <= today : d > today && d <= fin); });
   L.sort(function(a, b) { return (b.ev.retard || 0) - (a.ev.retard || 0) || (a.ev.due || '').localeCompare(b.ev.due || '') || prio[a.ev.code] - prio[b.ev.code] || TRI_NAT.compare(cleDossier(a.lot), cleDossier(b.lot)) || triNaturel(a.lot, b.lot); });
@@ -1178,7 +1191,7 @@ function ref() {
   var today = aujourdhui(), tout = resumeLots(A.lots), grp = dossiersMulti();
   if (rs) rs.innerHTML = metriques(tout, 'objets en cours', '');
   // Une entrée par dossier (opération à plusieurs objets), une entrée par objet isolé
-  var prio = {bain: 0, sortir: 1, clore: 2, releve: 3, sechage: 4, demarrer: 5}, items = [], finis = [];
+  var prio = {bain: 0, sortir: 1, changer: 1, clore: 2, releve: 3, sechage: 4, demarrer: 5}, items = [], finis = [];
   Object.keys(grp).forEach(function(nom) {
     var r = resumeLots(grp[nom]), h = carteDossier(nom, grp[nom]);
     if (!r.enCours.length) { finis.push({nom: nom, html: h}); return; }
@@ -1257,6 +1270,52 @@ function argosObjets(lot) {
 }
 
 function anionNeg(m) { return m && m.cl === '-' && m.no3 === '-' && m.so4 === '-'; }
+// ============================================================
+// PALIER DE CONDUCTIVITÉ (même principe que KORE)
+// On mesure la conductivité dans le même bain, sans changer l'eau, jusqu'à ce qu'elle
+// ne monte plus : palier = hausse de la conductivité nette (C - C0) ≤ dc % (ou ≤ dabs µS/cm,
+// précision du conductimètre) entre deux mesures espacées d'au moins jecart jours.
+// Au palier : changer l'eau (nouveau bain), sauf si les critères d'arrêt sont atteints.
+// Un relevé appartient au bain de son numéro (« Bain n° ») ; un nouveau numéro = eau changée.
+// ============================================================
+function bainsDe(lot) {
+  var out = [], ms = lot.mesures || [];
+  ms.forEach(function(m) {
+    var cy = parseInt(m.cycle, 10) || 1, b = out[out.length - 1];
+    if (!b || b.cycle !== cy) { b = {cycle: cy, mesures: []}; out.push(b); }
+    b.mesures.push(m);
+  });
+  out.forEach(function(b) {
+    var c0 = null; b.mesures.forEach(function(m) { if (c0 == null && m.cond0 != null && m.cond0 > 0) c0 = m.cond0; });
+    b.c0 = c0; b.derniere = b.mesures[b.mesures.length - 1];
+  });
+  return out;
+}
+function condNette(m, b) { if (!m || m.cond == null) return null; var c0 = (m.cond0 != null && m.cond0 > 0) ? m.cond0 : (b && b.c0) || 0; return Math.max(0, m.cond - c0); }
+// État du bain en cours : montée ou palier
+function etatPalier(lot, b) {
+  var C = A.cfg, ms = b.mesures.filter(function(m) { return m.cond != null; });
+  if (ms.length < 2) return {palier: false, n: ms.length};
+  var l = ms[ms.length - 1], p = null;
+  // mesure de comparaison : la plus récente espacée d'au moins jecart jours
+  for (var i = ms.length - 2; i >= 0; i--) { if (joursEntre(ms[i].date, l.date) >= (C.jecart || 2)) { p = ms[i]; break; } }
+  if (!p) return {palier: false, n: ms.length, tropProche: true};
+  var nl = condNette(l, b), np = condNette(p, b), dj = joursEntre(p.date, l.date), hausse = nl - np;
+  var pct = np > 0 ? hausse / np * 100 : null;
+  var palier = hausse <= (C.dabs != null ? C.dabs : 5) || (pct != null && pct <= (C.dc != null ? C.dc : 10));
+  return {palier: palier, n: ms.length, hausse: hausse, pct: pct, dj: dj, prev: p, last: l};
+}
+// Bains consécutifs (en partant du dernier) terminés au palier avec K_adj ≤ seuil et tests anioniques négatifs
+function bainsConformes(lot, bains, palierCourant) {
+  var n = 0;
+  for (var i = bains.length - 1; i >= 0; i--) {
+    var b = bains[i], d = b.derniere, k = computeKadj(d, lot);
+    if (i === bains.length - 1 && !palierCourant) break;
+    if (k != null && k <= A.cfg.kadj && anionNeg(d)) n++; else break;
+  }
+  return n;
+}
+function fPctP(x) { return x == null ? '-' : (x > 0 ? '+' : '') + Math.round(x) + ' %'; }
 function computeKadj(m, lot) {
   if (!m || m.cond == null) return null;
   var vol = m.volume || parseFloat(lot.volume || 0), poids = parseFloat(lot.poids || 0);
@@ -1298,18 +1357,31 @@ function ouvrirLot(id) { A.depuisFiltre = gid('page-filtre').classList.contains(
 
 function autoFillBain(lot) {
   if (!lot) return;
-  var lastCycle = 0;
-  if (lot.mesures && lot.mesures.length) {
-    var l = lot.mesures[lot.mesures.length - 1];
-    if (l.cycle) lastCycle = parseInt(l.cycle) || 0;
-  }
-  gid('b-cy').value = lastCycle + 1;
+  var ms = lot.mesures || [], ev = evalLot(lot);
+  // Par défaut : nouvelle mesure dans le bain en cours ; nouveau bain au premier relevé ou quand le palier est atteint
+  gid('b-nouv').checked = !ms.length || ev.code === 'changer';
+  majNouveauBain();
   var dateVal = gid('b-date').value;
   if (lot.dateDebut && dateVal) {
     var t0 = new Date(lot.dateDebut), t1 = new Date(dateVal);
     var diff = Math.round((t1 - t0) / (1000 * 60 * 60 * 24));
     gid('b-jp').value = Math.max(0, diff);
   }
+}
+function majNouveauBain() {
+  var lot = gL(gid('s-sel') ? gid('s-sel').value : ''); if (!lot) return;
+  var bs = bainsDe(lot), b = bs[bs.length - 1], nouv = gid('b-nouv').checked, info = gid('b-nouv-info');
+  if (!b) { gid('b-cy').value = 1; if (info) info.textContent = '(premier bain : mesurer la conductivité de l\'eau neuve)'; return; }
+  if (nouv) {
+    gid('b-cy').value = b.cycle + 1; gid('b-cond0').value = '';
+    if (info) info.textContent = '(mesurer la conductivité de l\'eau neuve du bain ' + (b.cycle + 1) + ')';
+  } else {
+    gid('b-cy').value = b.cycle;
+    if (b.c0 != null) gid('b-cond0').value = b.c0;
+    var v = b.derniere && b.derniere.volume; if (v) gid('b-vol').value = v;
+    if (info) info.textContent = '(mesure n° ' + (b.mesures.length + 1) + ' dans le bain ' + b.cycle + ', même eau)';
+  }
+  if (typeof calcKadj === 'function') calcKadj();
 }
 
 function chargerLot() {
@@ -1490,12 +1562,12 @@ function enregB() {
   createBainInNotion(lot, m).then(function() {
     lot.mesures.push(m);
     gid('b-obs').value = '';
-    var consNegAfter = checkConsecutiveNeg(lot);
-    var msg = '✅ Bain enregistré !';
-    if (kadj != null && kadj <= A.cfg.kadj) {
-      if (consNegAfter >= A.cfg.cons) msg += '\n\n🎉 Critères d\'arrêt atteints !';
-      else msg += '\n\nK_adj plateau. Bains négatifs : ' + consNegAfter + '/' + A.cfg.cons + '.';
-    }
+    var ev = evalLot(lot), ep = ev.palier;
+    var msg = '✅ Mesure enregistrée (bain ' + m.cycle + ').';
+    if (ev.code === 'sortir') msg += '\n\n🎉 Critères d\'arrêt atteints : sortir du bain et passer au séchage.';
+    else if (ev.code === 'changer') msg += '\n\nPalier atteint (' + (ep && ep.pct != null ? fPctP(ep.pct) : '+' + Math.round(ep.hausse) + ' µS/cm') + ' en ' + ep.dj + ' j) : changer l\'eau, le prochain relevé sera le bain ' + (m.cycle + 1) + '.';
+    else if (ep && ep.prev) msg += '\n\nLa conductivité monte encore (' + (ep.pct != null ? fPctP(ep.pct) : '+' + Math.round(ep.hausse) + ' µS/cm') + ' en ' + ep.dj + ' j) : garder la même eau, prochaine mesure le ' + fDate(ev.due) + '.';
+    else msg += '\n\nGarder la même eau : prochaine mesure le ' + fDate(ev.due) + ' pour vérifier si la conductivité monte encore.';
     hideLoading();
     affH(lot);
     alert(msg);
