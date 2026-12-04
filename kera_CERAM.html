@@ -1384,6 +1384,14 @@ function majNouveauBain() {
   if (typeof calcKadj === 'function') calcKadj();
 }
 
+// Vide les champs de mesure (bain et séchage) : au changement d'objet et après un enregistrement,
+// pour ne jamais reprendre la mesure de l'objet ou du relevé précédent. La date revient à aujourd'hui.
+function viderSaisie() {
+  ['b-cond', 'b-cond0', 'b-tmp', 'b-cl', 'b-no3', 'b-so4', 'b-obs', 'r-cond', 'r-hr', 'r-cryst', 'r-cl', 'r-no3', 'r-obs', 'r-n'].forEach(function(id) { var e = gid(id); if (e) e.value = ''; });
+  ['b-date', 'r-date'].forEach(function(id) { var e = gid(id); if (e) e.value = aujourdhui(); });
+  var k = gid('kadj-display'); if (k) k.innerHTML = '';
+  var r = gid('r-eval'); if (r) r.innerHTML = '';
+}
 function chargerLot() {
   var id = gid('s-sel').value, fz = gid('s-zone'), ctx = gid('lot-ctx'), ctxb = gid('lot-ctx-btns');
   if (!id) { fz.style.display = 'none'; ctx.style.display = 'none'; if (ctxb) ctxb.style.display = 'none'; return; }
@@ -1392,6 +1400,7 @@ function chargerLot() {
   majBoutonsLot(lot);
   argosObjets(lot);
   ctx.innerHTML = (/termin/i.test(lot.statut || '') ? '<span class="badge b-ok" style="margin-bottom:4px">' + esc(lot.statut) + '</span><br>' : '') + '<b>Début :</b> ' + (lot.dateDebut || '-') + ' &nbsp;|&nbsp; <b>Masse :</b> ' + (lot.poids || '-') + ' g &nbsp;|&nbsp; <b>Vol. bain :</b> ' + (lot.volume || '-') + ' L &nbsp;|&nbsp; <b>Bains :</b> ' + (lot.mesures ? lot.mesures.length : 0);
+  viderSaisie();
   gid('b-vol').value = lot.volume || '';
   gid('b-masse').value = lot.poids || '';
   autoFillBain(lot);
@@ -1561,7 +1570,7 @@ function enregB() {
   showLoading('Enregistrement du bain…');
   createBainInNotion(lot, m).then(function() {
     lot.mesures.push(m);
-    gid('b-obs').value = '';
+    viderSaisie(); autoFillBain(lot); majVolConseil();
     var ev = evalLot(lot), ep = ev.palier;
     var msg = '✅ Mesure enregistrée (bain ' + m.cycle + ').';
     if (ev.code === 'sortir') msg += '\n\n🎉 Critères d\'arrêt atteints : sortir du bain et passer au séchage.';
@@ -1598,6 +1607,7 @@ function enregSech() {
     if (!lot.sechages) lot.sechages = [];
     lot.sechages.push(s);
     hideLoading();
+    viderSaisie(); autoFillBain(lot);
     affMes(lot);
     alert('✅ Contrôle séchage enregistré.');
   }).catch(function(e) {
