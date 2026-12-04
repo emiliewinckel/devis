@@ -61,6 +61,7 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
 /* AUTH BAR */
 .metric-lien{cursor:pointer;transition:border-color .15s}.metric-lien:hover{border-color:#125c8a!important;background:#E6F2FA!important}
 .sub-title{font-size:11px;font-weight:600;color:#0A3D5C;margin-bottom:4px}
+input[readonly]{background:#F1F4F7;color:#4A5F72}
 .chk-nouv{display:flex;align-items:center;gap:6px;font-size:11px;margin:2px 0 8px;cursor:pointer}.chk-nouv input{width:auto;margin:0}
 .op-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#4A5F72;margin-bottom:10px}
 .dossier-item{cursor:pointer}.dossier-barre{width:90px;height:5px;background:#E6EEF4;border-radius:3px;overflow:hidden}.dossier-barre span{display:block;height:100%;background:#27623A}
@@ -285,7 +286,7 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
         <div id="form-bain">
           <div class="card">
             <div class="card-title">Paramètres du bain</div>
-            <div class="row trio"><div><label>Date</label><input type="date" id="b-date"></div><div><label>J+</label><input type="number" id="b-jp" placeholder="0" min="0"></div><div><label>Bain n°</label><input type="number" id="b-cy" value="1" min="1"></div></div>
+            <div class="row trio"><div><label>Date</label><input type="date" id="b-date" onchange="majJplus()"></div><div><label>J+ (calculé)</label><input type="number" id="b-jp" readonly title="Jours depuis le début du dessalement (premier bain ou date de début)"></div><div><label>Bain n°</label><input type="number" id="b-cy" value="1" min="1"></div></div>
             <label class="chk-nouv"><input type="checkbox" id="b-nouv" onchange="majNouveauBain()"> <span>Eau changée : <b>nouveau bain</b></span> <span class="muted" id="b-nouv-info"></span></label>
             <div class="row"><div><label>Masse sèche de l'objet (g)</label><input type="number" id="b-masse" step="0.1" min="0" placeholder="ex : 145" oninput="majVolConseil();calcKadj()" onchange="enregistrerMasse()"></div><div id="b-volconseil" class="vol-conseil"></div></div>
             <div class="row trio"><div><label>Volume (L)</label><input type="number" id="b-vol" step="0.1" oninput="calcKadj();majVolConseil()"></div><div><label>Temp. (°C)</label><input type="number" id="b-tmp" step="0.5"></div><div><label>Type d'eau</label><select id="b-eau"><option value="robinet">Robinet</option><option value="demi">Déminéralisée</option><option value="distillee">Distillée</option></select></div></div>
@@ -315,7 +316,7 @@ input:focus,select:focus{border-color:#125c8a;box-shadow:0 0 0 2px rgba(18,92,13
           <div class="card">
             <div class="card-title">Contrôle séchage post-dessalement <span class="tip-btn" onclick="swTip('ts')">i</span></div>
             <div class="tip" id="ts">Séchage lent obligatoire à l'air libre. Surveiller les re-cristallisations en surface qui indiqueraient un dessalement insuffisant. En cas de ré-efflorescence, reprendre un bain.</div>
-            <div class="row"><div><label>Date</label><input type="date" id="r-date"></div><div><label>J+ après sortie du bain</label><input type="number" id="r-n" value="1" min="1"></div></div>
+            <div class="row"><div><label>Date</label><input type="date" id="r-date" onchange="majJplus()"></div><div><label>J+ après sortie du bain (calculé)</label><input type="number" id="r-n" readonly title="Jours depuis le dernier relevé de bain"></div></div>
             <div class="row"><div><label>Cond. eau résiduelle (µS/cm)</label><input type="number" id="r-cond" step="0.1" oninput="evalSech()"></div><div><label>HR ambiante (%)</label><input type="number" id="r-hr" step="1" min="0" max="100" oninput="evalSech()"></div></div>
             <div class="row trio">
               <div><label>Re-cristallisation surface ?</label><select id="r-cryst" onchange="evalSech()"><option value="">-</option><option value="non">Non visible</option><option value="traces">Traces</option><option value="oui">Oui - efflorescences</option></select></div>
@@ -513,7 +514,7 @@ function init() {
 
   lCfg(); uAuth();
 
-  var td = new Date().toISOString().split('T')[0];
+  var td = aujourdhui();
   document.querySelectorAll('input[type=date]').forEach(function(e) { if (!e.value) e.value = td; });
 
   if (!APP_KEY) { ref(); demanderAppKey(); return; }
@@ -754,8 +755,12 @@ function loadAllBains() {
           cond:   num('Conductivité µS/cm'),
           cryst:  sel('Cristallisations'),
           hr:     num('HR (%)'),
+          cl:     sel('Cl-'),
+          no3:    sel('NO3-'),
           obs:    txt('Observations'),
-          operateur: txt('Opérateur')
+          operateur: txt('Opérateur'),
+          cree:   page.created_time || '',
+          jNotion: num('J+')
         });
       } else {
         var cond = num('Conductivité µS/cm');
@@ -776,15 +781,14 @@ function loadAllBains() {
           no3:    sel('NO3-'),
           so4:    sel('SO4--'),
           obs:    txt('Observations'),
-          operateur: txt('Opérateur')
+          operateur: txt('Opérateur'),
+          cree:   page.created_time || '',
+          jNotion: num('J+')
         });
       }
     });
-    // Trier les mesures et séchages par date
-    A.lots.forEach(function(lot) {
-      lot.mesures.sort(function(a, b) { return (a.date||'').localeCompare(b.date||''); });
-      lot.sechages.sort(function(a, b) { return (a.date||'').localeCompare(b.date||''); });
-    });
+    // Trier (date, puis n° de bain, puis ordre de saisie) et recalculer les J+ à partir des dates
+    A.lots.forEach(function(lot) { trierMesures(lot); recalcJ(lot); });
   });
 }
 
@@ -882,6 +886,8 @@ function propsSechage(r, vider) {
   if (r.date) p['Date'] = {date: {start: r.date}};
   N('J+', r.num); N('Conductivité µS/cm', r.cond); N('HR (%)', r.hr);
   if (r.cryst) p['Cristallisations'] = {select: {name: r.cryst}}; else if (vider) p['Cristallisations'] = {select: null};
+  if (r.cl) p['Cl-'] = {select: {name: r.cl}}; else if (vider) p['Cl-'] = {select: null};
+  if (r.no3) p['NO3-'] = {select: {name: r.no3}}; else if (vider) p['NO3-'] = {select: null};
   if (r.obs || vider) p['Observations'] = {rich_text: r.obs ? [{text: {content: r.obs.substring(0, 1900)}}] : []};
   if (A.bainsOp && r.operateur) p['Opérateur'] = {rich_text: [{text: {content: r.operateur}}]};
   return p;
@@ -901,50 +907,53 @@ function eNum(id) { var v = parseFloat((gid(id) || {}).value); return isNaN(v) ?
 function editerBain(lid, i) {
   var lot = gL(lid), m = lot && lot.mesures[i]; if (!m) return;
   ouvrirModal('<div class="card-title">Modifier le bain ' + (m.cycle || '') + '</div>' +
-    '<div class="row trio">' + eChamp('e-date', 'Date', m.date, 'date', '') + eChamp('e-jp', 'J+', m.jplus, 'number', 'min="0" step="1"') + eChamp('e-cy', 'N° de bain', m.cycle, 'number', 'min="1" step="1"') + '</div>' +
+    '<div class="row">' + eChamp('e-date', 'Date', m.date, 'date', '') + eChamp('e-cy', 'N° de bain', m.cycle, 'number', 'min="1" step="1"') + '</div>' +
     '<div class="row trio">' + eChamp('e-vol', 'Volume (L)', m.volume) + eChamp('e-tmp', 'Temp. (°C)', m.temp) + eSelect('e-eau', 'Type d\'eau', 'b-eau') + '</div>' +
     '<div class="row">' + eChamp('e-cond', 'Conductivité (µS/cm)', m.cond) + eChamp('e-c0', 'C₀ eau neuve (µS/cm)', m.cond0) + '</div>' +
     '<div class="row trio">' + eSelect('e-cl', 'Cl⁻', 'b-cl') + eSelect('e-no3', 'NO₃⁻', 'b-no3') + eSelect('e-so4', 'SO₄²⁻', 'b-so4') + '</div>' +
     '<label>Observations</label><input type="text" id="e-obs" value="' + esc(m.obs || '') + '">' +
-    '<div style="font-size:10px;color:#4A5F72;margin-top:6px">Le K<sub>adj</sub> est recalculé (masse de l\'objet : ' + (lot.poids ? lot.poids + ' g' : 'non renseignée') + ') et le bain est mis à jour dans Notion.</div>' +
+    '<div style="font-size:10px;color:#4A5F72;margin-top:6px">Le J+ est recalculé à partir de la date. Le K<sub>adj</sub> est recalculé (masse de l\'objet : ' + (lot.poids ? lot.poids + ' g' : 'non renseignée') + ') et le bain est mis à jour dans Notion.</div>' +
     '<div class="btn-row"><button class="btn btn-p" onclick="validerBain(\'' + lid + '\',' + i + ')">Enregistrer</button><button class="btn" onclick="fermerModal()">Annuler</button></div>');
   gid('e-eau').value = m.eau || ''; gid('e-cl').value = m.cl || ''; gid('e-no3').value = m.no3 || ''; gid('e-so4').value = m.so4 || '';
 }
 function validerBain(lid, i) {
   var lot = gL(lid), m = lot && lot.mesures[i]; if (!m) return;
   var n = {}; for (var k in m) n[k] = m[k];
-  n.date = gid('e-date').value; n.jplus = eNum('e-jp') || 0; n.cycle = eNum('e-cy') || 1;
+  n.date = gid('e-date').value; n.cycle = eNum('e-cy') || 1;
   n.volume = eNum('e-vol'); n.temp = eNum('e-tmp'); n.eau = gid('e-eau').value;
   n.cond = eNum('e-cond'); n.cond0 = eNum('e-c0');
   n.cl = gid('e-cl').value; n.no3 = gid('e-no3').value; n.so4 = gid('e-so4').value; n.obs = gid('e-obs').value;
   if (!n.date || n.date > aujourdhui()) { alert('Date invalide.'); return; }
+  var tmp = lot.mesures.slice(); tmp[i] = n; n.jplus = jPlus({dateDebut: lot.dateDebut, mesures: tmp}, n.date);
   n.kadj = (n.cond != null && n.volume && lot.poids) ? Math.max(0, (n.cond - (n.cond0 || 0)) * n.volume / parseFloat(lot.poids)) : null;
   showLoading('Modification…');
   var maj = n.notionPageId ? notionFetch('/pages/' + n.notionPageId, 'PATCH', {properties: Object.assign({'Nom': {title: [{text: {content: 'Bain ' + n.cycle + ' - ' + (lot.ref || lot.int)}}]}}, propsBain(n, true))}) : Promise.resolve();
   maj.then(function() {
-    lot.mesures[i] = n; lot.mesures.sort(function(a, b) { return (a.date || '').localeCompare(b.date || ''); });
-    hideLoading(); fermerModal(); affH(lot); affMes(lot); setStatus('Bain modifié', 'ok');
+    n.jNotion = n.jplus; lot.mesures[i] = n; apresModif(lot);
+    hideLoading(); fermerModal(); setStatus('Bain modifié', 'ok');
   }).catch(function(e) { hideLoading(); setStatus('Modification non enregistrée : ' + e.message, 'error'); });
 }
 function editerSechage(lid, i) {
   var lot = gL(lid), r = lot && (lot.sechages || [])[i]; if (!r) return;
   ouvrirModal('<div class="card-title">Modifier le contrôle de séchage</div>' +
-    '<div class="row">' + eChamp('e-date', 'Date', r.date, 'date', '') + eChamp('e-jp', 'J+', r.num, 'number', 'min="0" step="1"') + '</div>' +
-    '<div class="row trio">' + eChamp('e-cond', 'Cond. résiduelle (µS/cm)', r.cond) + eChamp('e-hr', 'HR (%)', r.hr) + eSelect('e-cryst', 'Re-cristallisation', 'r-cryst') + '</div>' +
+    '<div class="row">' + eChamp('e-date', 'Date', r.date, 'date', '') + eChamp('e-cond', 'Cond. résiduelle (µS/cm)', r.cond) + '</div>' +
+    '<div class="row trio">' + eChamp('e-hr', 'HR (%)', r.hr) + eSelect('e-cryst', 'Re-cristallisation', 'r-cryst') + eSelect('e-cl', 'Cl⁻', 'r-cl') + '</div>' +
+    '<div class="row">' + eSelect('e-no3', 'NO₃⁻', 'r-no3') + '<div></div></div>' +
     '<label>Observations</label><input type="text" id="e-obs" value="' + esc(r.obs || '') + '">' +
     '<div class="btn-row"><button class="btn btn-p" onclick="validerSechage(\'' + lid + '\',' + i + ')">Enregistrer</button><button class="btn" onclick="fermerModal()">Annuler</button></div>');
-  gid('e-cryst').value = r.cryst || '';
+  gid('e-cryst').value = r.cryst || ''; gid('e-cl').value = r.cl || ''; gid('e-no3').value = r.no3 || '';
 }
 function validerSechage(lid, i) {
   var lot = gL(lid), r = lot && lot.sechages[i]; if (!r) return;
   var n = {}; for (var k in r) n[k] = r[k];
-  n.date = gid('e-date').value; n.num = eNum('e-jp') || 0; n.cond = eNum('e-cond'); n.hr = eNum('e-hr'); n.cryst = gid('e-cryst').value; n.obs = gid('e-obs').value;
+  n.date = gid('e-date').value; n.cond = eNum('e-cond'); n.hr = eNum('e-hr'); n.cryst = gid('e-cryst').value; n.cl = gid('e-cl').value; n.no3 = gid('e-no3').value; n.obs = gid('e-obs').value;
   if (!n.date || n.date > aujourdhui()) { alert('Date invalide.'); return; }
+  n.num = jSechage(lot, n.date, n.cree);
   showLoading('Modification…');
   var maj = n.notionPageId ? notionFetch('/pages/' + n.notionPageId, 'PATCH', {properties: Object.assign({'Nom': {title: [{text: {content: 'Séchage J+' + n.num + ' - ' + (lot.ref || lot.int)}}]}}, propsSechage(n, true))}) : Promise.resolve();
   maj.then(function() {
-    lot.sechages[i] = n; lot.sechages.sort(function(a, b) { return (a.date || '').localeCompare(b.date || ''); });
-    hideLoading(); fermerModal(); affMes(lot); setStatus('Contrôle modifié', 'ok');
+    n.jNotion = n.num; lot.sechages[i] = n; apresModif(lot);
+    hideLoading(); fermerModal(); setStatus('Contrôle modifié', 'ok');
   }).catch(function(e) { hideLoading(); setStatus('Modification non enregistrée : ' + e.message, 'error'); });
 }
 
@@ -1027,16 +1036,18 @@ function fDate(iso) { if (!iso) return '-'; var p = String(iso).slice(0, 10).spl
 // Intervalle entre relevés : « Quotidien (J1-J5) » passe à tous les 3 jours après J5
 function intervalleLot(lot) {
   var f = parseInt(lot.freq || '3', 10) || 3, ms = lot.mesures || [], last = ms[ms.length - 1];
-  if (f === 1 && last && ((last.jplus || 0) >= 5 || joursEntre(lot.dateDebut, last.date) >= 5)) return 3;
+  if (f === 1 && last && jPlus(lot, last.date) >= 5) return 3;
   return f;
 }
 function evalLot(lot) {
-  var today = aujourdhui(), ms = lot.mesures || [], ss = lot.sechages || [], o;
+  var today = aujourdhui(), ms = lot.mesures || [], o;
+  // Seuls les contrôles de séchage postérieurs au dernier bain comptent : après une ré-efflorescence, un nouveau bain relance le suivi des bains
+  var ss = sechagesApresBain(lot);
   if (/termin/i.test(lot.statut || '')) return {code: 'aucune', statut: 'Dessalement terminé', cls: 'b-ok'};
   if (ss.length) {
     var s = ss[ss.length - 1];
-    if (s.cryst === 'oui') o = {code: 'bain', label: 'Reprendre un bain (ré-efflorescence)', statut: 'Ré-efflorescence', cls: 'b-alert', due: today};
-    else if (s.cryst === 'non' && ss.length >= 2) o = {code: 'clore', label: 'Séchage conforme : clore le dessalement', statut: 'Séchage conforme', cls: 'b-ok', due: today};
+    if (s.cryst === 'oui' || s.cl === '+' || s.no3 === '+') o = {code: 'bain', label: 'Reprendre un bain (ré-efflorescence)', statut: 'Ré-efflorescence', cls: 'b-alert', due: today};
+    else if (s.cryst === 'non' && ['+', 'tr'].indexOf(s.cl) < 0 && ['+', 'tr'].indexOf(s.no3) < 0 && ss.length >= 2) o = {code: 'clore', label: 'Séchage conforme : clore le dessalement', statut: 'Séchage conforme', cls: 'b-ok', due: today};
     else o = {code: 'sechage', label: 'Contrôle de séchage n° ' + (ss.length + 1), statut: 'Séchage en cours', cls: 'b-warn', due: addJours(s.date, 3)};
   } else if (!ms.length) {
     o = {code: 'demarrer', label: 'Mettre en place le bain 1', statut: 'À démarrer', cls: 'b-neu', due: lot.dateDebut && lot.dateDebut > today ? lot.dateDebut : today};
@@ -1062,15 +1073,24 @@ function evalLot(lot) {
 // pour le bandeau « à faire » d'ARGOS CR. Écrit seulement ce qui a changé, une page à la fois.
 // ============================================================
 var _echQ = [], _echOn = false;
+function echPush(id, props) {
+  var x = _echQ.filter(function(q) { return q.id === id; })[0];
+  if (x) Object.assign(x.props, props); else _echQ.push({id: id, props: props});
+}
 function syncEcheances() {
   if (!A.chargeOk) return;   // jamais sur des données partielles (chargement interrompu)
   A.lots.forEach(function(l) {
     if (!l.notionPageId) return;
+    // Date de début absente : celle du premier bain. J+ faux dans Notion (anciennes saisies à 0) : corrigés.
+    var d0 = debutLot(l);
+    if (!l.dateDebut && d0) { l.dateDebut = d0; echPush(l.notionPageId, {'Date début': {date: {start: d0}}}); }
+    recalcJ(l);
+    (l.mesures || []).forEach(function(m) { if (m.notionPageId && m.jNotion !== m.jplus) { m.jNotion = m.jplus; echPush(m.notionPageId, {'J+': {number: m.jplus}}); } });
+    (l.sechages || []).forEach(function(r) { if (r.notionPageId && r.jNotion !== r.num) { r.jNotion = r.num; echPush(r.notionPageId, {'J+': {number: r.num}, 'Nom': {title: [{text: {content: 'Séchage J+' + r.num + ' - ' + (l.ref || l.int)}}]}}); } });
     var ev = evalLot(l), act = ev.code === 'aucune' ? 'Terminé' : (ev.label || ''), ech = ev.code === 'aucune' ? '' : (ev.due || '');
     if (act === (l.prochaine || '') && ech === (l.echeance || '')) return;
     l.prochaine = act; l.echeance = ech;
-    _echQ = _echQ.filter(function(x) { return x.id !== l.notionPageId; });
-    _echQ.push({id: l.notionPageId, props: {'Prochaine action': {rich_text: act ? [{text: {content: act}}] : []}, 'Échéance': {date: ech ? {start: ech} : null}}});
+    echPush(l.notionPageId, {'Prochaine action': {rich_text: act ? [{text: {content: act}}] : []}, 'Échéance': {date: ech ? {start: ech} : null}});
   });
   if (!_echOn) _echRun();
 }
@@ -1213,8 +1233,8 @@ function ref() {
   syncEcheances();
 }
 function carteLot(lot, ev) {
-  var nb = lot.mesures ? lot.mesures.length : 0, l = nb ? lot.mesures[nb - 1] : null, k = l ? computeKadj(l, lot) : null;
-  var meta = nb ? 'K<sub>adj</sub> ' + (k != null ? k.toFixed(2) : '-') + ' · ' + nb + ' bain' + (nb > 1 ? 's' : '') + '<br>dernier relevé ' + fDate(l.date) : 'aucun bain';
+  var nb = lot.mesures ? lot.mesures.length : 0, l = nb ? lot.mesures[nb - 1] : null, lk = (lot.mesures || []).filter(function(m) { return m.cond != null; }).pop(), k = lk ? computeKadj(lk, lot) : null, nbB = bainsDe(lot).length;
+  var meta = nb ? 'K<sub>adj</sub> ' + (k != null ? k.toFixed(2) : '-') + ' · ' + nbB + ' bain' + (nbB > 1 ? 's' : '') + '<br>dernier relevé ' + fDate(l.date) + ' (J+' + l.jplus + ')' : 'aucun bain';
   var quand = '';
   if (ev.code !== 'aucune' && ev.due) quand = ev.retard > 0 ? ' - <span class="late">en retard de ' + ev.retard + ' j (prévu le ' + fDate(ev.due) + ')</span>' : ev.due <= aujourdhui() ? ' - <b>aujourd\'hui</b>' : ' - le ' + fDate(ev.due);
   var id = esc(lot.id);
@@ -1327,6 +1347,77 @@ function computeKadj(m, lot) {
   return Math.max(0, (m.cond - c0) * vol / poids);
 }
 
+// ============================================================
+// JOURS DE TRAITEMENT : toujours calculés à partir des dates, jamais saisis (comme dans KORE)
+// Début du dessalement = la plus ancienne date entre « Date début » et le premier relevé de bain.
+// ============================================================
+function debutLot(lot) {
+  var d = lot && lot.dateDebut || '';
+  (lot && lot.mesures || []).forEach(function(m) { if (m.date && (!d || m.date < d)) d = m.date; });
+  return d;
+}
+function jPlus(lot, date) { var j = joursEntre(debutLot(lot), date); return j == null ? 0 : Math.max(0, j); }
+// Jour du bain : jours depuis le premier relevé (mise en place) de ce bain
+function jBain(lot, m) {
+  var b = bainsDe(lot).filter(function(x) { return x.mesures.indexOf(m) >= 0; })[0];
+  var j = b ? joursEntre(b.mesures[0].date, m.date) : null; return j == null ? null : Math.max(0, j);
+}
+// J+ d'un contrôle de séchage : jours depuis le dernier relevé de bain qui le précède (le même jour : selon l'ordre de saisie)
+function jSechage(lot, date, cree) {
+  var d = ''; (lot && lot.mesures || []).forEach(function(m) { var md = m.date || ''; if (md && (md < date || (md === date && (!cree || (m.cree || '') < cree))) && md > d) d = md; });
+  var j = joursEntre(d, date); return j == null ? 0 : Math.max(0, j);
+}
+// Contrôles de séchage postérieurs au dernier relevé de bain (le même jour : selon l'ordre de saisie)
+function sechagesApresBain(lot) {
+  var ms = lot.mesures || [], derB = '', cr = '';
+  ms.forEach(function(m) { var d = m.date || ''; if (d > derB) { derB = d; cr = m.cree || ''; } else if (d === derB && (m.cree || '') > cr) cr = m.cree || ''; });
+  return (lot.sechages || []).filter(function(r) { var d = r.date || ''; return !ms.length || d > derB || (d === derB && (r.cree || '') > cr); });
+}
+// Dernier K_adj calculable (la mise en place d'un bain n'en a pas)
+function dernierK(lot) { var k = null; (lot.mesures || []).forEach(function(m) { var x = computeKadj(m, lot); if (x != null) k = x; }); return k; }
+function recalcJ(lot) {
+  (lot.mesures || []).forEach(function(m) { m.jplus = jPlus(lot, m.date); });
+  (lot.sechages || []).forEach(function(r) { r.num = jSechage(lot, r.date, r.cree); });
+}
+// Ordre des relevés : date, puis n° de bain (fin d'un bain et mise en place du suivant le même jour), puis ordre de saisie
+function trierMesures(lot) {
+  var cy = function(m) { return parseInt(m.cycle, 10) || 1; };
+  (lot.mesures || []).sort(function(a, b) { return (a.date || '').localeCompare(b.date || '') || cy(a) - cy(b) || (a.cree || '').localeCompare(b.cree || ''); });
+  (lot.sechages || []).sort(function(a, b) { return (a.date || '').localeCompare(b.date || '') || (a.cree || '').localeCompare(b.cree || ''); });
+}
+// Relevé en double : même date, même bain, même conductivité qu'un autre (souvent une saisie validée deux fois)
+function estDoublon(lot, i) {
+  var ms = lot.mesures || [], m = ms[i];
+  return ms.some(function(x, j) { return j !== i && x.date === m.date && (parseInt(x.cycle, 10) || 1) === (parseInt(m.cycle, 10) || 1) && x.cond === m.cond && (x.cond0 || null) === (m.cond0 || null); });
+}
+// Statut d'un relevé dans son bain (tableau du rapport)
+function statutMesure(lot, m) {
+  var bs = bainsDe(lot), b = bs.filter(function(x) { return x.mesures.indexOf(m) >= 0; })[0];
+  if (!b) return {txt: '-', cls: 'b-neu'};
+  if (m.cond == null) return {txt: b.mesures[0] === m ? 'Mise en place' : 'Sans mesure', cls: 'b-neu'};
+  if (m !== b.derniere) return {txt: 'Mesure', cls: 'b-neu'};
+  if (b === bs[bs.length - 1]) { var ev = evalLot(lot); if (['releve', 'changer', 'sortir'].indexOf(ev.code) >= 0) return {txt: ev.statut, cls: ev.cls}; }
+  var k = computeKadj(m, lot), ok = k != null && k <= A.cfg.kadj && anionNeg(m);
+  return {txt: ok ? 'Fin de bain conforme' : 'Fin de bain', cls: ok ? 'b-ok' : 'b-neu'};
+}
+// Message d'état de l'objet (historique, rapport, PDF) : même logique que la prochaine action
+function messageEtat(lot) {
+  var ev = evalLot(lot), C = A.cfg, bs = bainsDe(lot), b = bs[bs.length - 1], ep = ev.palier || (b ? etatPalier(lot, b) : null);
+  var nconf = bs.length ? bainsConformes(lot, bs, !!(ep && ep.palier)) : 0;
+  var vr = ep && ep.prev ? ' (' + (ep.pct != null ? fPctP(ep.pct) : (ep.hausse >= 0 ? '+' : '') + Math.round(ep.hausse) + ' µS/cm') + ' en ' + ep.dj + ' j)' : '';
+  var crit = 'Bains conformes consécutifs : ' + nconf + '/' + C.cons + ' (bain terminé au palier, K<sub>adj</sub> ≤ ' + C.kadj + ', Cl⁻, NO₃⁻ et SO₄²⁻ négatifs).';
+  var r = {cls: 'a-info', html: '', nconf: nconf, ev: ev};
+  if (ev.code === 'aucune') { r.cls = 'a-ok'; r.html = 'Dessalement terminé.'; }
+  else if (ev.code === 'demarrer') r.html = 'Bain 1 à mettre en place : noter la conductivité de l\'eau neuve.';
+  else if (ev.code === 'sortir') { r.cls = 'a-ok'; r.html = '✅ Critères d\'arrêt atteints : ' + nconf + ' bains consécutifs terminés au palier avec K<sub>adj</sub> ≤ ' + C.kadj + ' et anions négatifs. Sortir du bain et passer au séchage.'; }
+  else if (ev.code === 'changer') { r.cls = 'a-warn'; r.html = 'Palier atteint dans le bain ' + b.cycle + vr + ' : la conductivité ne monte plus, changer l\'eau. ' + crit; }
+  else if (ev.code === 'releve') r.html = (ep && ep.prev ? 'La conductivité monte encore' + vr + ' : garder la même eau.' : ep && ep.tropProche ? 'Mesures trop rapprochées pour juger du palier (au moins ' + (C.jecart || 2) + ' j d\'écart) : garder la même eau.' : 'Bain ' + b.cycle + ' en cours : garder la même eau et remesurer pour voir si la conductivité monte encore.') + ' Prochaine mesure le ' + fDate(ev.due) + '.';
+  else if (ev.code === 'bain') { r.cls = 'a-alert'; r.html = 'Ré-efflorescence ou anions au contrôle de séchage : remettre l\'objet en bain (nouveau bain).'; }
+  else if (ev.code === 'clore') { r.cls = 'a-ok'; r.html = 'Séchage conforme (aucune re-cristallisation au dernier contrôle) : le dessalement peut être clos.'; }
+  else if (ev.code === 'sechage') { r.cls = 'a-warn'; r.html = 'Séchage en cours : prochain contrôle le ' + fDate(ev.due) + '.'; }
+  return r;
+}
+
 function fillS() {
   var s1 = gid('s-sel'), s2 = gid('r-sel');
   var opts = A.lots.slice().sort(function(a, b) { return TRI_NAT.compare(cleDossier(a), cleDossier(b)) || triNaturel(a, b); }).map(function(l) { return '<option value="' + l.id + '">' + l.ref + ' - ' + l.int + '</option>'; }).join('');
@@ -1358,31 +1449,58 @@ function ouvrirLot(id) { A.depuisFiltre = gid('page-filtre').classList.contains(
 function autoFillBain(lot) {
   if (!lot) return;
   var ms = lot.mesures || [], ev = evalLot(lot);
-  // Par défaut : nouvelle mesure dans le bain en cours ; nouveau bain au premier relevé ou quand le palier est atteint
-  gid('b-nouv').checked = !ms.length || ev.code === 'changer';
+  // Par défaut : nouvelle mesure dans le bain en cours ; nouveau bain au premier relevé, quand le palier est atteint ou après une ré-efflorescence
+  gid('b-nouv').checked = !ms.length || ev.code === 'changer' || ev.code === 'bain';
   majNouveauBain();
-  var dateVal = gid('b-date').value;
-  if (lot.dateDebut && dateVal) {
-    var t0 = new Date(lot.dateDebut), t1 = new Date(dateVal);
-    var diff = Math.round((t1 - t0) / (1000 * 60 * 60 * 24));
-    gid('b-jp').value = Math.max(0, diff);
-  }
+  majJplus();
 }
+function volDuBain(b) { var v = b && b.mesures.filter(function(m) { return m.volume; })[0]; return v ? v.volume : null; }
 function majNouveauBain() {
   var lot = gL(gid('s-sel') ? gid('s-sel').value : ''); if (!lot) return;
-  var bs = bainsDe(lot), b = bs[bs.length - 1], nouv = gid('b-nouv').checked, info = gid('b-nouv-info');
-  if (!b) { gid('b-cy').value = 1; if (info) info.textContent = '(premier bain : mesurer la conductivité de l\'eau neuve)'; return; }
-  if (nouv) {
+  var bs = bainsDe(lot), b = bs[bs.length - 1], nouv = gid('b-nouv').checked;
+  if (!b) gid('b-cy').value = 1;
+  else if (nouv) {
     gid('b-cy').value = b.cycle + 1; gid('b-cond0').value = '';
-    if (info) info.textContent = '(mesurer la conductivité de l\'eau neuve du bain ' + (b.cycle + 1) + ')';
+    if (!gid('b-vol').value && volDuBain(b)) gid('b-vol').value = volDuBain(b);
   } else {
     gid('b-cy').value = b.cycle;
     if (b.c0 != null) gid('b-cond0').value = b.c0;
-    var v = b.derniere && b.derniere.volume; if (v) gid('b-vol').value = v;
-    if (info) info.textContent = '(mesure n° ' + (b.mesures.length + 1) + ' dans le bain ' + b.cycle + ', même eau)';
+    if (volDuBain(b)) gid('b-vol').value = volDuBain(b);
   }
+  infoBain();
   if (typeof calcKadj === 'function') calcKadj();
 }
+// J+ du formulaire (lecture seule) : recalculés à chaque changement d'objet ou de date
+function majJplus() {
+  var lot = gL(gid('s-sel') ? gid('s-sel').value : ''); if (!lot) return;
+  var d = gid('b-date').value || aujourdhui();
+  gid('b-jp').value = jPlus({dateDebut: lot.dateDebut, mesures: (lot.mesures || []).concat([{date: d}])}, d);
+  var r = gid('r-date') && gid('r-date').value || aujourdhui(); if (gid('r-n')) gid('r-n').value = jSechage(lot, r);
+  infoBain();
+}
+function infoBain() {
+  var lot = gL(gid('s-sel') ? gid('s-sel').value : ''), info = gid('b-nouv-info'); if (!lot || !info) return;
+  var bs = bainsDe(lot), b = bs[bs.length - 1], d = gid('b-date').value || aujourdhui();
+  if (!b) { info.textContent = '(premier bain : mesurer la conductivité de l\'eau neuve)'; return; }
+  if (gid('b-nouv').checked) { info.textContent = '(mesurer la conductivité de l\'eau neuve du bain ' + (b.cycle + 1) + ')'; return; }
+  var n = b.mesures.filter(function(m) { return m.cond != null; }).length + 1, jb = joursEntre(b.mesures[0].date, d);
+  info.textContent = '(mesure n° ' + n + ' dans le bain ' + b.cycle + ', même eau' + (jb != null && jb >= 0 ? ', ' + jb + ' j après la mise en place' : '') + ')';
+}
+// Bandeau de l'objet : début, J+, bains, prochaine action
+function majCtx(lot) {
+  var ctx = gid('lot-ctx'); if (!ctx || !lot) return;
+  var bs = bainsDe(lot), ev = evalLot(lot), d0 = debutLot(lot), vb = volDuBain(bs[bs.length - 1]) || lot.volume, nm = (lot.mesures || []).length, t = aujourdhui();
+  ctx.innerHTML = (/termin/i.test(lot.statut || '') ? '<span class="badge b-ok" style="margin-bottom:4px">' + esc(lot.statut) + '</span><br>' : '') +
+    '<b>Début :</b> ' + (d0 ? fDate(d0) + (ev.code !== 'aucune' ? ' (aujourd\'hui J+' + jPlus(lot, t) + ')' : '') : '-') + ' &nbsp;|&nbsp; <b>Masse :</b> ' + (lot.poids || '-') + ' g &nbsp;|&nbsp; <b>Vol. bain :</b> ' + (vb || '-') + ' L &nbsp;|&nbsp; <b>Bains :</b> ' + bs.length + ' (' + nm + ' relevé' + (nm > 1 ? 's' : '') + ')' +
+    (ev.code !== 'aucune' ? '<div style="margin-top:5px">▶ <b>' + esc(ev.label) + '</b>' + (ev.due ? ' - ' + (ev.retard > 0 ? '<span class="late">en retard de ' + ev.retard + ' j (prévu le ' + fDate(ev.due) + ')</span>' : ev.due <= t ? 'aujourd\'hui' : 'le ' + fDate(ev.due)) : '') + ' <span class="badge ' + ev.cls + '">' + esc(ev.statut) + '</span></div>' : '');
+}
+// Après une modification ou une suppression : tri, J+, affichages, et Notion (J+ et échéances)
+function apresModif(lot) {
+  trierMesures(lot); recalcJ(lot);
+  if (gid('s-sel') && gid('s-sel').value === lot.id) { affH(lot); affMes(lot); majCtx(lot); autoFillBain(lot); }
+  syncEcheances();
+}
+function occupe(on) { A.occupe = on; document.querySelectorAll('#form-bain .btn-p, #form-sech .btn-p').forEach(function(b) { b.disabled = on; }); }
 
 // Vide les champs de mesure (bain et séchage) : au changement d'objet et après un enregistrement,
 // pour ne jamais reprendre la mesure de l'objet ou du relevé précédent. La date revient à aujourd'hui.
@@ -1399,7 +1517,7 @@ function chargerLot() {
   fz.style.display = 'block'; ctx.style.display = 'block'; if (ctxb) ctxb.style.display = 'block';
   majBoutonsLot(lot);
   argosObjets(lot);
-  ctx.innerHTML = (/termin/i.test(lot.statut || '') ? '<span class="badge b-ok" style="margin-bottom:4px">' + esc(lot.statut) + '</span><br>' : '') + '<b>Début :</b> ' + (lot.dateDebut || '-') + ' &nbsp;|&nbsp; <b>Masse :</b> ' + (lot.poids || '-') + ' g &nbsp;|&nbsp; <b>Vol. bain :</b> ' + (lot.volume || '-') + ' L &nbsp;|&nbsp; <b>Bains :</b> ' + (lot.mesures ? lot.mesures.length : 0);
+  majCtx(lot);
   viderSaisie();
   gid('b-vol').value = lot.volume || '';
   gid('b-masse').value = lot.poids || '';
@@ -1420,12 +1538,13 @@ function affMes(lot) {
   gid('mes-list').innerHTML = (!lot.mesures || !lot.mesures.length) ? '<div style="font-size:11px;color:#4A5F72;padding:6px 0">Aucun bain.</div>' :
     '<div class="mlist">' + lot.mesures.map(function(m, i) {
       var k = computeKadj(m, lot);
-      return '<div class="mlist-row"><span>' + m.date + ' J+' + m.jplus + ' B.' + m.cycle + ' - Cond. ' + (m.cond != null ? m.cond + ' µS/cm' : '-') + ' K<sub>adj</sub> ' + (k != null ? k.toFixed(2) : '-') + (m.operateur ? ' · ' + esc(m.operateur) : '') + '</span><span style="white-space:nowrap"><button class="x-btn" title="Modifier" onclick="editerBain(\'' + lot.id + '\',' + i + ')">✎</button><button class="x-btn" title="Supprimer" onclick="delM(\'' + lot.id + '\',' + i + ')">✕</button></span></div>';
+      var jb = jBain(lot, m), quoi = m.cond != null ? 'Cond. ' + m.cond + ' µS/cm · K<sub>adj</sub> ' + (k != null ? k.toFixed(2) : '-') : 'Mise en place' + (m.cond0 != null ? ' (eau neuve ' + m.cond0 + ' µS/cm)' : '');
+      return '<div class="mlist-row"><span>' + fDate(m.date) + ' · J+' + m.jplus + ' · bain ' + m.cycle + (jb ? ' (j' + jb + ')' : '') + ' - ' + quoi + (m.operateur ? ' · ' + esc(m.operateur) : '') + (estDoublon(lot, i) ? ' <span class="badge b-warn" title="Même date, même bain, même valeur qu\'un autre relevé : supprimer le doublon">doublon ?</span>' : '') + '</span><span style="white-space:nowrap"><button class="x-btn" title="Modifier" onclick="editerBain(\'' + lot.id + '\',' + i + ')">✎</button><button class="x-btn" title="Supprimer" onclick="delM(\'' + lot.id + '\',' + i + ')">✕</button></span></div>';
     }).join('') + '</div>';
   var sechs = lot.sechages || [];
   gid('sech-list').innerHTML = (!sechs.length) ? '<div style="font-size:11px;color:#4A5F72;padding:6px 0">Aucun contrôle séchage.</div>' :
     '<div class="mlist">' + sechs.map(function(r, i) {
-      return '<div class="mlist-row"><span>' + r.date + ' J+' + r.num + ' - Cond. résid. ' + (r.cond || '-') + ' µS/cm | Cryst.: ' + (r.cryst || '-') + '</span><span style="white-space:nowrap"><button class="x-btn" title="Modifier" onclick="editerSechage(\'' + lot.id + '\',' + i + ')">✎</button><button class="x-btn" title="Supprimer" onclick="delSech(\'' + lot.id + '\',' + i + ')">✕</button></span></div>';
+      return '<div class="mlist-row"><span>' + fDate(r.date) + ' · J+' + r.num + ' après le bain - Cond. résid. ' + (r.cond != null ? r.cond + ' µS/cm' : '-') + ' · Cryst. : ' + (r.cryst || '-') + (r.cl ? ' · Cl⁻ ' + r.cl : '') + (r.no3 ? ' · NO₃⁻ ' + r.no3 : '') + '</span><span style="white-space:nowrap"><button class="x-btn" title="Modifier" onclick="editerSechage(\'' + lot.id + '\',' + i + ')">✎</button><button class="x-btn" title="Supprimer" onclick="delSech(\'' + lot.id + '\',' + i + ')">✕</button></span></div>';
     }).join('') + '</div>';
 }
 
@@ -1437,7 +1556,7 @@ function delM(lid, i) {
   archiveNotionPage(m.notionPageId).then(function() {
     l.mesures.splice(i, 1);
     hideLoading();
-    affH(l); affMes(l);
+    apresModif(l);
   }).catch(function(e) { setStatus('Erreur : ' + e.message, 'error'); });
 }
 
@@ -1449,7 +1568,7 @@ function delSech(lid, i) {
   archiveNotionPage(s.notionPageId).then(function() {
     l.sechages.splice(i, 1);
     hideLoading();
-    affMes(l);
+    apresModif(l);
   }).catch(function(e) { setStatus('Erreur : ' + e.message, 'error'); });
 }
 
@@ -1462,7 +1581,7 @@ function affH(lot) {
     nb.textContent = '0'; ft.style.display = 'none';
     if (mc) mc.innerHTML = '<div style="padding:8px;font-size:11px;color:#4A5F72">Aucun bain.</div>'; return;
   }
-  var mms = lot.mesures; nb.textContent = mms.length + ' bains';
+  var mms = lot.mesures, nbB = bainsDe(lot).length; nb.textContent = nbB + ' bain' + (nbB > 1 ? 's' : '') + ' · ' + mms.length + ' relevé' + (mms.length > 1 ? 's' : '');
   var l3 = mms.slice(-3).reverse();
   var rh = l3.map(function(m, i) {
     var k = computeKadj(m, lot);
@@ -1470,10 +1589,10 @@ function affH(lot) {
     if (i < l3.length - 1) { var p = l3[i + 1]; var pk = computeKadj(p, lot); if (k != null && pk != null) { var d = k - pk; if (d < -0.1) tr = '↘'; else if (d > 0.1) tr = '↗'; else tr = '→'; } }
     var cc = k == null ? '#4A5F72' : k <= A.cfg.kadj ? '#27623A' : k <= A.cfg.kadj * 2 ? '#B06B00' : '#125c8a';
     var anions = m.cl && m.no3 && m.so4 ? '<div style="font-size:9px;color:#4A5F72">Cl⁻' + m.cl + ' NO₃⁻' + m.no3 + ' SO₄²⁻' + m.so4 + '</div>' : '';
-    return '<div class="hist-row"><div><div class="hist-date">' + m.date + ' J+' + m.jplus + '</div>' + anions + '</div><div style="display:flex;align-items:center;gap:3px"><span class="hist-val" style="color:' + cc + '">' + (k != null ? 'K=' + k.toFixed(2) : m.cond ? m.cond + ' µS/cm' : '-') + '</span>' + (tr ? '<span style="color:' + cc + '">' + tr + '</span>' : '') + '</div></div>';
+    return '<div class="hist-row"><div><div class="hist-date">' + fDate(m.date) + ' · J+' + m.jplus + ' · B.' + m.cycle + '</div>' + anions + '</div><div style="display:flex;align-items:center;gap:3px"><span class="hist-val" style="color:' + cc + '">' + (k != null ? 'K=' + k.toFixed(2) : m.cond != null ? m.cond + ' µS/cm' : m.cond0 != null ? 'mise en place' : '-') + '</span>' + (tr ? '<span style="color:' + cc + '">' + tr + '</span>' : '') + '</div></div>';
   }).join('');
   rows.innerHTML = rh;
-  var lastK = computeKadj(mms[mms.length - 1], lot);
+  var lastK = dernierK(lot);
   if (ms && lastK != null) ms.textContent = '- K=' + lastK.toFixed(2);
   var mKv = mms.filter(function(m) { return computeKadj(m, lot) != null; });
   if (mKv.length >= 2) {
@@ -1481,27 +1600,8 @@ function affH(lot) {
     var ctx = gid('h-chart').getContext('2d');
     A.hc = new Chart(ctx, {type: 'line', data: {labels: mKv.map(function(m) { return m.date ? m.date.slice(5) : 'J+' + m.jplus; }), datasets: [{data: mKv.map(function(m) { return parseFloat(computeKadj(m, lot).toFixed(3)); }), borderColor: '#125c8a', backgroundColor: 'rgba(18,92,138,0.08)', borderWidth: 1.5, pointRadius: 2, tension: 0.3, fill: true}, {label: 'Seuil', data: mKv.map(function() { return A.cfg.kadj; }), borderColor: '#27623A', borderDash: [4, 3], borderWidth: 1, pointRadius: 0}]}, options: {responsive: true, maintainAspectRatio: false, animation: false, plugins: {legend: {display: false}}, scales: {x: {display: false}, y: {display: true, grid: {color: 'rgba(0,0,0,0.04)'}, ticks: {font: {size: 9}, maxTicksLimit: 4}}}}});
   } else cz.style.display = 'none';
-  var consNeg = checkConsecutiveNeg(lot);
-  var ac = '', acl = 'a-info';
-  if (lastK != null) {
-    if (lastK <= A.cfg.kadj && consNeg >= A.cfg.cons) { ac = '✅ Critères d\'arrêt atteints - K<sub>adj</sub> plateau + ' + consNeg + ' bains anioniques négatifs consécutifs.'; acl = 'a-ok'; }
-    else if (lastK <= A.cfg.kadj) {
-      // Plateau ne peut être affirmé qu'avec au moins 2 bains sous le seuil (Liégey 2012)
-      var nbSousSeuil = lot.mesures.filter(function(m) {
-        var k = computeKadj(m, lot); return k != null && k <= A.cfg.kadj;
-      }).length;
-      if (nbSousSeuil < 2) {
-        ac = 'K<sub>adj</sub> = ' + lastK.toFixed(2) + ' (sous le seuil de ' + A.cfg.kadj + '). Premier bain sous le seuil - poursuivre pour confirmer la stabilité.';
-        acl = 'a-info';
-      } else {
-        ac = 'K<sub>adj</sub> plateau (' + nbSousSeuil + ' bains sous le seuil). Vérifier anions (' + consNeg + '/' + A.cfg.cons + ' bains négatifs consécutifs requis).';
-        acl = 'a-warn';
-      }
-    }
-    else if (lastK > A.cfg.kadj * 5) { ac = 'Dessalement actif (K<sub>adj</sub> = ' + lastK.toFixed(2) + '). Extraction forte - relevé hebdomadaire recommandé.'; acl = 'a-alert'; }
-    else if (lastK > A.cfg.kadj * 2) { ac = 'Dessalement en cours (K<sub>adj</sub> = ' + lastK.toFixed(2) + '). Décroissance à surveiller - continuer.'; acl = 'a-info'; }
-    else { ac = 'K<sub>adj</sub> = ' + lastK.toFixed(2) + ' - proche du plateau. Vérifier la stabilité sur 2-3 bains avant de valider (Liégey 2012).'; acl = 'a-warn'; }
-  }
+  // Même logique que la prochaine action (palier, bains conformes, séchage)
+  var et = messageEtat(lot), ac = et.html, acl = et.cls;
   ft.style.display = (ac || c0WarnMsg) ? 'block' : 'none';
   ft.innerHTML = c0WarnMsg + (ac ? '<div class="alert ' + acl + '" style="margin:0;font-size:10px">' + ac + '</div>' : '');
   if (mc) mc.innerHTML = '<div style="padding:4px 0">' + rh + '</div>' + (ac ? '<div class="alert ' + acl + '" style="margin:7px 0 0;font-size:10px">' + ac + '</div>' : '');
@@ -1554,33 +1654,47 @@ function enregB() {
   var id = gid('s-sel').value, lot = gL(id);
   if (!lot) { alert('Sélectionnez un objet.'); return; }
   if (!A.notionToken) { alert('Token Notion non configuré.'); return; }
-
+  if (A.occupe) return;
+  var date = gid('b-date').value, nouv = gid('b-nouv').checked, cycle = parseInt(gid('b-cy').value) || 1;
+  if (!date || date > aujourdhui()) { alert('Date invalide : elle doit être renseignée et ne pas être dans le futur.'); return; }
   var cond = fv('b-cond') || null, c0 = fv('b-cond0') || null, vol = fv('b-vol') || parseFloat(lot.volume || 0) || null;
+  // Sans conductivité : seulement la mise en place d'un nouveau bain (volume et/ou eau neuve)
+  if (cond == null && !(nouv && (c0 != null || vol))) { alert(nouv ? 'Mise en place du bain : saisissez au moins le volume ou la conductivité de l\'eau neuve.' : 'Saisissez la conductivité du bain (ou cochez « nouveau bain » pour une mise en place).'); return; }
+  // Volume incohérent avec la masse (faute de frappe, unité)
+  var pg = fv('b-masse') || parseFloat(lot.poids || 0), lkg = vol && pg ? vol / (pg / 1000) : null;
+  if (lkg != null && (lkg > (A.cfg.litresKg || 5) * 10 || lkg < (A.cfg.litresKgMin || 3) / 3) &&
+      !confirm('Volume de ' + vol + ' L pour ' + pg + ' g, soit ' + (lkg >= 10 ? Math.round(lkg) : lkg.toFixed(1)) + ' L/kg (conseillé : ' + (A.cfg.litresKg || 5) + ' L/kg). Le volume est-il juste ?')) return;
+  if (lot.mesures.some(function(x) { return x.date === date && (parseInt(x.cycle, 10) || 1) === cycle && x.cond === cond; }) &&
+      !confirm('Un relevé identique est déjà enregistré (bain ' + cycle + ', ' + fDate(date) + (cond != null ? ', ' + cond + ' µS/cm' : ', mise en place') + '). L\'enregistrer une seconde fois ?')) return;
   var kadj = null;
   if (cond != null && vol && lot.poids) { kadj = Math.max(0, (cond - (c0 || 0)) * vol / parseFloat(lot.poids)); }
   var m = {
-    date: gid('b-date').value, jplus: parseInt(gid('b-jp').value) || 0,
-    cycle: parseInt(gid('b-cy').value) || 1, volume: vol,
+    date: date, jplus: jPlus({dateDebut: lot.dateDebut, mesures: lot.mesures.concat([{date: date}])}, date),
+    cycle: cycle, volume: vol,
     temp: fv('b-tmp') || null, eau: gid('b-eau').value,
     cond: cond, cond0: c0, kadj: kadj,
     cl: gid('b-cl').value, no3: gid('b-no3').value, so4: gid('b-so4').value,
-    obs: gid('b-obs').value, operateur: operateur()
+    obs: gid('b-obs').value, operateur: operateur(), cree: new Date().toISOString()
   };
+  m.jNotion = m.jplus;
 
-  showLoading('Enregistrement du bain…');
+  showLoading('Enregistrement du bain…'); occupe(true);
   createBainInNotion(lot, m).then(function() {
-    lot.mesures.push(m);
-    viderSaisie(); autoFillBain(lot); majVolConseil();
+    occupe(false);
+    lot.mesures.push(m); trierMesures(lot); recalcJ(lot);
+    if (!lot.volume && m.volume && lot.notionPageId) { lot.volume = m.volume; echPush(lot.notionPageId, {'Volume bain (L)': {number: m.volume}}); }
+    viderSaisie(); autoFillBain(lot); majVolConseil(); majCtx(lot);
     var ev = evalLot(lot), ep = ev.palier;
-    var msg = '✅ Mesure enregistrée (bain ' + m.cycle + ').';
+    var msg = (m.cond == null ? '✅ Mise en place du bain ' + m.cycle + ' enregistrée' : '✅ Mesure enregistrée (bain ' + m.cycle + ')') + ' - J+' + m.jplus + '.';
     if (ev.code === 'sortir') msg += '\n\n🎉 Critères d\'arrêt atteints : sortir du bain et passer au séchage.';
     else if (ev.code === 'changer') msg += '\n\nPalier atteint (' + (ep && ep.pct != null ? fPctP(ep.pct) : '+' + Math.round(ep.hausse) + ' µS/cm') + ' en ' + ep.dj + ' j) : changer l\'eau, le prochain relevé sera le bain ' + (m.cycle + 1) + '.';
     else if (ep && ep.prev) msg += '\n\nLa conductivité monte encore (' + (ep.pct != null ? fPctP(ep.pct) : '+' + Math.round(ep.hausse) + ' µS/cm') + ' en ' + ep.dj + ' j) : garder la même eau, prochaine mesure le ' + fDate(ev.due) + '.';
     else msg += '\n\nGarder la même eau : prochaine mesure le ' + fDate(ev.due) + ' pour vérifier si la conductivité monte encore.';
     hideLoading();
-    affH(lot);
+    affH(lot); syncEcheances();
     alert(msg);
   }).catch(function(e) {
+    occupe(false);
     setStatus('Erreur Notion : ' + e.message, 'error');
   });
 }
@@ -1592,25 +1706,33 @@ function enregSech() {
   var id = gid('s-sel').value, lot = gL(id);
   if (!lot) { alert('Sélectionnez un objet.'); return; }
   if (!A.notionToken) { alert('Token Notion non configuré.'); return; }
+  if (A.occupe) return;
+  var dr = gid('r-date') ? gid('r-date').value : '';
+  if (!dr || dr > aujourdhui()) { alert('Date invalide : elle doit être renseignée et ne pas être dans le futur.'); return; }
   var s = {
-    date: gid('r-date') ? gid('r-date').value : '',
-    num: parseInt(gid('r-jp') ? gid('r-jp').value : 0) || 0,
+    date: dr,
+    num: jSechage(lot, dr),
     cond: fv('r-cond') || null,
     cryst: gid('r-cryst') ? gid('r-cryst').value : '',
     cl: gid('r-cl') ? gid('r-cl').value : '',
     no3: gid('r-no3') ? gid('r-no3').value : '',
     hr: fv('r-hr') || null,
-    obs: gid('r-obs') ? gid('r-obs').value : '', operateur: operateur()
+    obs: gid('r-obs') ? gid('r-obs').value : '', operateur: operateur(), cree: new Date().toISOString()
   };
-  showLoading('Enregistrement du séchage…');
+  if (!s.cryst && s.cond == null) { alert('Renseignez au moins la re-cristallisation en surface ou la conductivité résiduelle.'); return; }
+  s.jNotion = s.num;
+  showLoading('Enregistrement du séchage…'); occupe(true);
   createSechageInNotion(lot, s).then(function() {
+    occupe(false);
     if (!lot.sechages) lot.sechages = [];
-    lot.sechages.push(s);
+    lot.sechages.push(s); trierMesures(lot);
     hideLoading();
     viderSaisie(); autoFillBain(lot);
-    affMes(lot);
-    alert('✅ Contrôle séchage enregistré.');
+    affMes(lot); affH(lot); majCtx(lot); syncEcheances();
+    var ev = evalLot(lot);
+    alert('✅ Contrôle de séchage enregistré (J+' + s.num + ' après le dernier bain).' + (ev.code !== 'aucune' ? '\n\n▶ ' + ev.label + (ev.due && ev.due > aujourdhui() ? ' : le ' + fDate(ev.due) : '') : ''));
   }).catch(function(e) {
+    occupe(false);
     setStatus('Erreur Notion : ' + e.message, 'error');
   });
 }
@@ -1657,10 +1779,10 @@ function loadRap() {
   var lot = gL(id); if (!lot) return; c.style.display = 'block';
   if (A.mc) { A.mc.destroy(); A.mc = null; } if (A.rc) { A.rc.destroy(); A.rc = null; }
   var nb = lot.mesures ? lot.mesures.length : 0;
-  var nbNeg = checkConsecutiveNeg(lot);
-  var lastK = nb ? computeKadj(lot.mesures[nb - 1], lot) : null;
-  gid('r-info').innerHTML = '<div class="info-row"><span class="info-lbl">Référence</span><span class="info-val">' + lot.ref + '</span></div><div class="info-row"><span class="info-lbl">Désignation</span><span class="info-val">' + lot.int + '</span></div><div class="info-row"><span class="info-lbl">Collection</span><span class="info-val">' + (lot.operation || '-') + '</span></div><div class="info-row"><span class="info-lbl">Responsable</span><span class="info-val">' + (lot.responsable || '-') + '</span></div><div class="info-row"><span class="info-lbl">Poids / Volume</span><span class="info-val">' + (lot.poids || '-') + ' g / ' + (lot.volume || '-') + ' L</span></div><div class="info-row"><span class="info-lbl">Consolidation</span><span class="info-val">' + (lot.consol || 'non') + '</span></div><div class="info-row"><span class="info-lbl">Fragilité</span><span class="info-val">' + (lot.fragilite || '-') + '</span></div>';
-  gid('r-met').innerHTML = '<div class="metric"><div class="metric-val">' + nb + '</div><div class="metric-lbl">Bains</div></div><div class="metric"><div class="metric-val" style="font-size:13px">' + (lastK != null ? lastK.toFixed(2) : '-') + '</div><div class="metric-lbl">K<sub>adj</sub> dernier</div></div><div class="metric"><div class="metric-val">' + nbNeg + '</div><div class="metric-lbl">Bains négatifs consécutifs</div></div>';
+  var etat = messageEtat(lot), nbNeg = etat.nconf;
+  var lastK = dernierK(lot);
+  gid('r-info').innerHTML = '<div class="info-row"><span class="info-lbl">Référence</span><span class="info-val">' + lot.ref + '</span></div><div class="info-row"><span class="info-lbl">Désignation</span><span class="info-val">' + lot.int + '</span></div><div class="info-row"><span class="info-lbl">Collection</span><span class="info-val">' + (lot.operation || '-') + '</span></div><div class="info-row"><span class="info-lbl">Responsable</span><span class="info-val">' + (lot.responsable || '-') + '</span></div><div class="info-row"><span class="info-lbl">Début du dessalement</span><span class="info-val">' + fDate(debutLot(lot)) + '</span></div><div class="info-row"><span class="info-lbl">Poids / Volume</span><span class="info-val">' + (lot.poids || '-') + ' g / ' + (lot.volume || '-') + ' L</span></div><div class="info-row"><span class="info-lbl">Consolidation</span><span class="info-val">' + (lot.consol || 'non') + '</span></div><div class="info-row"><span class="info-lbl">Fragilité</span><span class="info-val">' + (lot.fragilite || '-') + '</span></div>';
+  gid('r-met').innerHTML = '<div class="metric"><div class="metric-val">' + bainsDe(lot).length + '</div><div class="metric-lbl">Bains (' + nb + ' relevé' + (nb > 1 ? 's' : '') + ')</div></div><div class="metric"><div class="metric-val" style="font-size:13px">' + (lastK != null ? lastK.toFixed(2) : '-') + '</div><div class="metric-lbl">K<sub>adj</sub> dernier</div></div><div class="metric"><div class="metric-val">' + nbNeg + '</div><div class="metric-lbl">Bains conformes consécutifs</div></div>';
   var mKv = lot.mesures.filter(function(m) { return computeKadj(m, lot) != null; });
   if (mKv.length) { var ctx = gid('r-chart').getContext('2d'); A.mc = new Chart(ctx, {type: 'line', data: {labels: mKv.map(function(m) { return m.date || 'J+' + m.jplus; }), datasets: [{label: 'K_adj', data: mKv.map(function(m) { return parseFloat(computeKadj(m, lot).toFixed(3)); }), borderColor: '#125c8a', backgroundColor: 'rgba(18,92,138,0.08)', borderWidth: 2, pointRadius: 4, tension: 0.3, fill: true}, {label: 'Seuil plateau', data: mKv.map(function() { return A.cfg.kadj; }), borderColor: '#27623A', borderDash: [5, 4], borderWidth: 1, pointRadius: 0}]}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: true, labels: {font: {size: 11}, boxWidth: 14}}}, scales: {y: {title: {display: true, text: 'K_adj'}, grid: {color: 'rgba(0,0,0,0.04)'}, ticks: {font: {size: 10}}}, x: {grid: {display: false}, ticks: {font: {size: 10}}}}}}); }
   var mCv = lot.mesures.filter(function(m) { return m.cond != null; });
@@ -1668,15 +1790,14 @@ function loadRap() {
   if (mCv.length) { rcc.style.display = 'block'; var ctx2 = gid('rc-chart').getContext('2d'); A.rc = new Chart(ctx2, {type: 'line', data: {labels: mCv.map(function(m) { return m.date || 'J+' + m.jplus; }), datasets: [{label: 'Conductivité (µS/cm)', data: mCv.map(function(m) { return m.cond; }), borderColor: '#5B9EC9', backgroundColor: 'rgba(91,158,201,0.08)', borderWidth: 2, pointRadius: 3, tension: 0.3, fill: true}]}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: true, labels: {font: {size: 11}, boxWidth: 14}}}, scales: {y: {title: {display: true, text: 'µS/cm'}, grid: {color: 'rgba(0,0,0,0.04)'}, ticks: {font: {size: 10}}}, x: {grid: {display: false}, ticks: {font: {size: 10}}}}}}); } else rcc.style.display = 'none';
   gid('r-tbody').innerHTML = (!nb ? '<tr><td colspan="10" style="text-align:center;padding:12px;color:#4A5F72">Aucun bain</td></tr>' : lot.mesures.map(function(m, i) {
     var k = computeKadj(m, lot); var kd = k != null ? k.toFixed(2) : '-';
-    var neg = anionNeg(m); var sc = k != null && k <= A.cfg.kadj && neg ? 'b-ok' : k != null && k <= A.cfg.kadj ? 'b-warn' : k != null && k > A.cfg.kadj * 3 ? 'b-alert' : 'b-neu';
-    var st = k != null && k <= A.cfg.kadj && neg ? 'Arrêt' : k != null && k <= A.cfg.kadj ? 'Plateau' : k != null && k > A.cfg.kadj * 5 ? 'Actif' : 'En cours';
+    var so = statutMesure(lot, m), sc = so.cls, st = so.txt;
     var clb = m.cl ? '<span class="badge ' + (m.cl === '-' ? 'b-ok' : m.cl === 'tr' ? 'b-warn' : 'b-alert') + '">' + m.cl + '</span>' : '-';
     var no3b = m.no3 ? '<span class="badge ' + (m.no3 === '-' ? 'b-ok' : m.no3 === 'tr' ? 'b-warn' : 'b-alert') + '">' + m.no3 + '</span>' : '-';
     var so4b = m.so4 ? '<span class="badge ' + (m.so4 === '-' ? 'b-ok' : m.so4 === 'tr' ? 'b-warn' : 'b-alert') + '">' + m.so4 + '</span>' : '-';
     return '<tr><td>' + m.date + '</td><td>' + m.jplus + '</td><td>' + m.cycle + '</td><td>' + (m.cond != null ? m.cond + ' µS' : '-') + '</td><td style="font-weight:600">' + kd + '</td><td>' + clb + '</td><td>' + no3b + '</td><td>' + so4b + '</td><td><span class="badge ' + sc + '">' + st + '</span></td><td><button class="x-btn" onclick="delMR(\'' + lot.id + '\',' + i + ')">✕</button></td></tr>';
   }).join(''));
 }
-function delMR(lid, i) { var l = gL(lid); if (!l || !confirm('Supprimer ?')) return; var m = l.mesures[i]; showLoading('Suppression…'); archiveNotionPage(m.notionPageId).then(function() { l.mesures.splice(i, 1); hideLoading(); loadRap(); }).catch(function(e) { setStatus('Erreur : ' + e.message, 'error'); }); }
+function delMR(lid, i) { var l = gL(lid); if (!l || !confirm('Supprimer ?')) return; var m = l.mesures[i]; showLoading('Suppression…'); archiveNotionPage(m.notionPageId).then(function() { l.mesures.splice(i, 1); hideLoading(); apresModif(l); loadRap(); }).catch(function(e) { setStatus('Erreur : ' + e.message, 'error'); }); }
 
 // Export PDF/CSV inchangés
 function expPDF() {
@@ -1684,8 +1805,8 @@ function expPDF() {
   if (!lot) { alert('Sélectionnez un objet.'); return; }
 
   var nb = lot.mesures ? lot.mesures.length : 0;
-  var nbNeg = checkConsecutiveNeg(lot);
-  var lastK = nb ? computeKadj(lot.mesures[nb - 1], lot) : null;
+  var etat = messageEtat(lot), nbNeg = etat.nconf;
+  var lastK = dernierK(lot);
   var firstK = null;
   for (var i = 0; i < lot.mesures.length; i++) {
     var fk = computeKadj(lot.mesures[i], lot);
@@ -1699,12 +1820,7 @@ function expPDF() {
   }
 
   // Statut final
-  var statutFinal = '-';
-  if (lastK != null) {
-    if (lastK <= A.cfg.kadj && nbNeg >= A.cfg.cons) statutFinal = 'Critères atteints - K_adj plateau + anions négatifs';
-    else if (lastK <= A.cfg.kadj) statutFinal = 'K_adj plateau - anions à confirmer (' + nbNeg + '/' + A.cfg.cons + ')';
-    else statutFinal = 'Traitement en cours';
-  }
+  var statutFinal = etat.ev.statut || '-';
 
   // Générer les points pour le graphique SVG K_adj
   var mKv = (lot.mesures || []).filter(function(m) { return computeKadj(m, lot) != null; });
@@ -1881,7 +1997,7 @@ function expPDF() {
     '<div class="info-cell"><span class="info-label">Désignation</span><span class="info-val">' + (lot.int||'-') + '</span></div>' +
     '<div class="info-cell"><span class="info-label">Opération / Collection</span><span class="info-val">' + (lot.operation||'-') + '</span></div>' +
     '<div class="info-cell"><span class="info-label">Responsable</span><span class="info-val">' + (lot.responsable||'-') + '</span></div>' +
-    '<div class="info-cell"><span class="info-label">Début traitement</span><span class="info-val">' + (lot.dateDebut||'-') + '</span></div>' +
+    '<div class="info-cell"><span class="info-label">Début traitement</span><span class="info-val">' + fDate(debutLot(lot)) + '</span></div>' +
     '<div class="info-cell"><span class="info-label">Poids sec / Volume bain</span><span class="info-val">' + (lot.poids||'-') + ' g / ' + (lot.volume||'-') + ' L</span></div>' +
     '<div class="info-cell"><span class="info-label">Consolidation</span><span class="info-val">' + (lot.consol||'non') + '</span></div>' +
     '<div class="info-cell"><span class="info-label">Fragilité</span><span class="info-val">' + (lot.fragilite||'-') + '</span></div>' +
@@ -1889,9 +2005,9 @@ function expPDF() {
 
   H += '<h2>Synthèse du traitement</h2>' +
     '<div class="synthese-grid">' +
-    '<div class="metric"><div class="metric-val">' + nb + '</div><div class="metric-lbl">Bains</div></div>' +
+    '<div class="metric"><div class="metric-val">' + bainsDe(lot).length + '</div><div class="metric-lbl">Bains (' + nb + ' relevé' + (nb > 1 ? 's' : '') + ')</div></div>' +
     '<div class="metric ' + (lastK != null && lastK <= A.cfg.kadj ? 'ok' : '') + '"><div class="metric-val">' + (lastK != null ? lastK.toFixed(2) : '-') + '</div><div class="metric-lbl">K_adj final</div></div>' +
-    '<div class="metric ' + (nbNeg >= A.cfg.cons ? 'ok' : '') + '"><div class="metric-val">' + nbNeg + '</div><div class="metric-lbl">Bains négatifs consécutifs</div></div>' +
+    '<div class="metric ' + (nbNeg >= A.cfg.cons ? 'ok' : '') + '"><div class="metric-val">' + nbNeg + '</div><div class="metric-lbl">Bains conformes consécutifs</div></div>' +
     '</div>' +
     '<table class="synthese-table"><tbody>' +
     '<tr><td>Durée totale</td><td><b>' + duree + '</b></td><td></td></tr>' +
@@ -1901,13 +2017,8 @@ function expPDF() {
     '<tr><td>Statut fin traitement</td><td><b>' + statutFinal + '</b></td><td></td></tr>' +
     '</tbody></table>';
 
-  var statusClass = lastK != null && lastK <= A.cfg.kadj && nbNeg >= A.cfg.cons ? 'status-ok' :
-                    lastK != null && lastK <= A.cfg.kadj ? 'status-warn' : 'status-info';
-  var statusMsg = lastK != null && lastK <= A.cfg.kadj && nbNeg >= A.cfg.cons ?
-    '✅ Critères d\'arrêt atteints - K_adj ≤ ' + A.cfg.kadj + ' et ' + nbNeg + ' bains anioniques négatifs consécutifs.' :
-    lastK != null && lastK <= A.cfg.kadj ?
-    '⚠ K_adj plateau atteint - confirmer arrêt sur anions (' + nbNeg + '/' + A.cfg.cons + ' bains négatifs consécutifs requis).' :
-    'ℹ Traitement en cours - K_adj = ' + (lastK != null ? lastK.toFixed(2) : '-') + '. Poursuivre le dessalement.';
+  var statusClass = etat.cls === 'a-ok' ? 'status-ok' : etat.cls === 'a-info' ? 'status-info' : 'status-warn';
+  var statusMsg = etat.html;
   H += '<div class="status-box ' + statusClass + '">' + statusMsg + '</div>';
 
   if (svgKadj) {
@@ -1939,7 +2050,8 @@ function expPDF() {
 
   H += '<div class="notes">' +
     '<b>Formules :</b> K_adj = (Conductivité mesurée − C₀ cycle) × V_bain(L) / Poids sec(g). C₀ = conductivité de l\'eau neuve en début de cycle.<br>' +
-    '<b>Critères d\'arrêt KERA :</b> K_adj ≤ ' + A.cfg.kadj + ' (plateau) ET Cl⁻ / NO₃⁻ / SO₄²⁻ négatifs sur ' + A.cfg.cons + ' bains consécutifs.<br>' +
+    '<b>Changement d\'eau :</b> quand la conductivité du bain ne monte plus (hausse ≤ ' + A.cfg.dc + ' % ou ≤ ' + A.cfg.dabs + ' µS/cm entre deux mesures espacées d\'au moins ' + A.cfg.jecart + ' j).<br>' +
+    '<b>Critères d\'arrêt KERA :</b> ' + A.cfg.cons + ' bains consécutifs terminés au palier avec K_adj ≤ ' + A.cfg.kadj + ' et Cl⁻ / NO₃⁻ / SO₄²⁻ négatifs.<br>' +
     '<b>Tests anioniques :</b> bandelettes semi-quantitatives (Quantofix / Merck / Hach) ou chromatographie ionique. ++ = fort, + = présent, tr = traces, − = négatif.<br>' +
     '<b>Séchage :</b> Critères de fin - conductivité résiduelle &lt; 50 µS/cm, absence de cristallisations à la surface.<br>' +
     '<b>Références :</b> Unruh 2001 ; Liégey 2012 ; Montana 2018.<br>' +
@@ -2037,7 +2149,8 @@ function rechargerDepuisNotion() {
 
 function addCal() {
   var id = gid('s-sel') ? gid('s-sel').value : '', lot = gL(id), freq = lot ? parseInt(lot.freq || 1) : 1,
-    next = new Date(Date.now() + freq * 864e5),
+    ev = lot ? evalLot(lot) : null,
+    next = ev && ev.due && ev.due > aujourdhui() ? new Date(ev.due + 'T12:00:00') : new Date(Date.now() + (lot ? intervalleLot(lot) : freq) * 864e5),
     pad = function(n) { return n < 10 ? '0' + n : n; },
     ymd = function(d) { return d.getFullYear() + '' + pad(d.getMonth() + 1) + '' + pad(d.getDate()); };
   window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('KERA - Bain' + (lot ? ' : ' + lot.ref : '')) + '&dates=' + ymd(next) + '/' + ymd(new Date(next.getTime() + 864e5)) + '&details=' + encodeURIComponent('Mesure conductivité + tests bandelettes Cl⁻ NO₃⁻ SO₄²⁻' + (lot ? ' - ' + lot.int : '')), '_blank');
@@ -2073,10 +2186,7 @@ function enregistrerMasse() {
     .then(function() { setStatus('Masse enregistrée : ' + g + ' g', 'ok'); chargerCtx(lot); })
     .catch(function(e) { lot.poids = ancien; setStatus('Erreur Notion : ' + e.message, 'error'); });
 }
-function chargerCtx(lot) {
-  var ctx = gid('lot-ctx'); if (!ctx || !lot) return;
-  ctx.innerHTML = ctx.innerHTML.replace(/<b>Masse :<\/b> [^&]*g/, '<b>Masse :</b> ' + lot.poids + ' g');
-}
+function chargerCtx(lot) { majCtx(lot); }
 function suggererVolume() {
   var poids = parseFloat((document.getElementById('lot-poids') || {}).value || 0);
   var box = document.getElementById('vol-suggestion');
