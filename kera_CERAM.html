@@ -1347,9 +1347,12 @@ function etatPalier(lot, b) {
   for (var i = ms.length - 2; i >= 0; i--) { if (joursEntre(ms[i].date, l.date) >= (C.jecart || 2)) { p = ms[i]; break; } }
   if (!p) return {palier: false, n: ms.length, tropProche: true};
   var nl = condNette(l, b), np = condNette(p, b), dj = joursEntre(p.date, l.date), hausse = nl - np;
-  var pct = np > 0 ? hausse / np * 100 : null;
+  // Sans C0, la conductivité « nette » est la conductivité brute : la hausse en % serait sous-estimée (palier détecté trop tôt).
+  // On ne retient alors que le critère en valeur absolue, qui ne dépend pas de C0.
+  var sansC0 = !(l.cond0 > 0) && !(p.cond0 > 0) && b.c0 == null;
+  var pct = np > 0 && !sansC0 ? hausse / np * 100 : null;
   var palier = hausse <= (C.dabs != null ? C.dabs : 5) || (pct != null && pct <= (C.dc != null ? C.dc : 10));
-  return {palier: palier, n: ms.length, hausse: hausse, pct: pct, dj: dj, prev: p, last: l};
+  return {palier: palier, n: ms.length, hausse: hausse, pct: pct, dj: dj, prev: p, last: l, sansC0: sansC0};
 }
 // Bains consécutifs (en partant du dernier) terminés au palier avec K_adj ≤ seuil et tests anioniques négatifs
 function bainsConformes(lot, bains, palierCourant) {
@@ -1438,7 +1441,7 @@ function messageEtat(lot) {
   else if (ev.code === 'demarrer') r.html = 'Bain 1 à mettre en place : noter la conductivité de l\'eau neuve.';
   else if (ev.code === 'sortir') { r.cls = 'a-ok'; r.html = '✅ Critères d\'arrêt atteints : ' + nconf + ' bains consécutifs terminés au palier avec K<sub>adj</sub> ≤ ' + C.kadj + ' et anions négatifs. Sortir du bain et passer au séchage.'; }
   else if (ev.code === 'changer') { r.cls = 'a-warn'; r.html = 'Palier atteint dans le bain ' + b.cycle + vr + ' : la conductivité ne monte plus, changer l\'eau. ' + crit; }
-  else if (ev.code === 'releve') r.html = (ep && ep.prev ? 'La conductivité monte encore' + vr + ' : garder la même eau.' : ep && ep.tropProche ? 'Mesures trop rapprochées pour juger du palier (au moins ' + (C.jecart || 2) + ' j d\'écart) : garder la même eau.' : 'Bain ' + b.cycle + ' en cours : garder la même eau et remesurer pour voir si la conductivité monte encore.') + ' Prochaine mesure le ' + fDate(ev.due) + '.';
+  else if (ev.code === 'releve') r.html = (ep && ep.sansC0 ? 'C₀ non renseigné pour ce bain : le palier ne peut être jugé que sur une hausse ≤ ' + C.dabs + ' µS/cm (renseigner C₀ pour appliquer le seuil de ' + C.dc + ' %). ' : '') + (ep && ep.prev ? 'La conductivité monte encore' + vr + ' : garder la même eau.' : ep && ep.tropProche ? 'Mesures trop rapprochées pour juger du palier (au moins ' + (C.jecart || 2) + ' j d\'écart) : garder la même eau.' : 'Bain ' + b.cycle + ' en cours : garder la même eau et remesurer pour voir si la conductivité monte encore.') + ' Prochaine mesure le ' + fDate(ev.due) + '.';
   else if (ev.code === 'bain') { r.cls = 'a-alert'; r.html = 'Ré-efflorescence ou anions au contrôle de séchage : remettre l\'objet en bain (nouveau bain).'; }
   else if (ev.code === 'clore') { r.cls = 'a-ok'; r.html = 'Séchage conforme (aucune re-cristallisation au dernier contrôle) : le dessalement peut être clos.'; }
   else if (ev.code === 'sechage') { r.cls = 'a-warn'; r.html = 'Séchage en cours : prochain contrôle le ' + fDate(ev.due) + '.'; }
