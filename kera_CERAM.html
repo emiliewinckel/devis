@@ -290,12 +290,12 @@ input[readonly]{background:#F1F4F7;color:#4A5F72}
             <div class="row trio"><div><label>Date</label><input type="date" id="b-date" onchange="majJplus()"></div><div><label>J+ (calculé)</label><input type="number" id="b-jp" readonly title="Jours depuis le début du dessalement (premier bain ou date de début)"></div><div><label>Bain n°</label><input type="number" id="b-cy" value="1" min="1"></div></div>
             <label class="chk-nouv"><input type="checkbox" id="b-nouv" onchange="majNouveauBain()"> <span>Eau changée : <b>nouveau bain</b></span> <span class="muted" id="b-nouv-info"></span></label>
             <div class="row"><div><label>Masse sèche de l'objet (g)</label><input type="number" id="b-masse" step="0.1" min="0" placeholder="ex : 145" oninput="majVolConseil();calcKadj()" onchange="enregistrerMasse()"></div><div id="b-volconseil" class="vol-conseil"></div></div>
-            <div class="row trio"><div><label>Volume (L)</label><input type="number" id="b-vol" step="0.1" oninput="calcKadj();majVolConseil()"></div><div><label>Temp. (°C)</label><input type="number" id="b-tmp" step="0.5"></div><div><label>Type d'eau</label><select id="b-eau"><option value="robinet">Robinet</option><option value="demi">Déminéralisée</option><option value="distillee">Distillée</option></select></div></div>
+            <div class="row trio"><div><label>Volume (L)</label><input type="number" id="b-vol" step="0.1" oninput="calcKadj();majVolConseil()"></div><div><label>Temp. (°C)</label><input type="number" id="b-tmp" step="0.5"></div><div><label>Type d'eau <span id="eau-note" style="font-weight:400;text-transform:none;color:#a8590b"></span></label><select id="b-eau" onchange="gid('eau-note').textContent=''"><option value="robinet">Robinet</option><option value="demi">Déminéralisée</option><option value="distillee">Distillée</option></select></div></div>
           </div>
           <div class="card">
             <div class="card-title">Conductivité <span class="tip-btn" onclick="swTip('tc')">i</span></div>
             <div class="tip" id="tc">Mesurée en µS/cm avec un conductimètre portable. Pour les non-marins, les valeurs baissent souvent vite (quelques heures à quelques jours). La valeur de fond de l'eau déminéralisée est ~1-5 µS/cm - ne pas viser 0.</div>
-            <div class="row"><div><label>Conductivité (µS/cm)</label><input type="number" id="b-cond" step="0.1" oninput="calcKadj()"></div><div><label>Conductivité eau neuve (µS/cm)</label><input type="number" id="b-cond0" step="0.1" placeholder="eau démi ~1-5" oninput="calcKadj()"></div></div>
+            <div class="row"><div><label>Conductivité (µS/cm)</label><input type="number" id="b-cond" step="0.1" oninput="calcKadj()"></div><div><label>Conductivité eau neuve (µS/cm)</label><input type="number" id="b-cond0" step="0.1" placeholder="eau démi ~1-5" oninput="calcKadj();majEau()"></div></div>
             <div id="kadj-display"></div>
           </div>
           <div class="card">
@@ -937,8 +937,13 @@ function validerBain(lid, i) {
   n.cond = eNum('e-cond'); n.cond0 = eNum('e-c0');
   n.cl = gid('e-cl').value; n.no3 = gid('e-no3').value; n.so4 = gid('e-so4').value; n.obs = gid('e-obs').value;
   if (!n.date || n.date > aujourdhui()) { alert('Date invalide.'); return; }
+  var lkg = n.volume && lot.poids ? n.volume / (lot.poids / 1000) : null;
+  if (lkg != null && (lkg > (A.cfg.litresKg || 5) * 10 || lkg < (A.cfg.litresKgMin || 3) / 3) &&
+      !confirm('Volume de ' + n.volume + ' L pour ' + lot.poids + ' g, soit ' + (lkg >= 10 ? Math.round(lkg) : lkg.toFixed(1)) + ' L/kg (conseillé : ' + (A.cfg.litresKg || 5) + ' L/kg). Le volume est-il juste ?')) return;
+  var eauOk = eauSelonC0(n.cond0, n.eau);
+  if (eauOk !== n.eau && confirm('C₀ = ' + n.cond0 + ' µS/cm ne correspond pas au type d\'eau choisi. Enregistrer en eau « ' + (eauOk === 'demi' ? 'déminéralisée' : 'du robinet') + ' » ?')) n.eau = eauOk;
   var tmp = lot.mesures.slice(); tmp[i] = n; n.jplus = jPlus({dateDebut: lot.dateDebut, mesures: tmp}, n.date);
-  n.kadj = (n.cond != null && n.volume && lot.poids) ? Math.max(0, (n.cond - (n.cond0 || 0)) * n.volume / parseFloat(lot.poids)) : null;
+  n.kadj = computeKadj(n, {poids: lot.poids, volume: lot.volume, mesures: tmp});
   showLoading('Modification…');
   var maj = n.notionPageId ? notionFetch('/pages/' + n.notionPageId, 'PATCH', {properties: Object.assign({'Nom': {title: [{text: {content: 'Bain ' + n.cycle + ' - ' + (lot.ref || lot.int)}}]}}, propsBain(n, true))}) : Promise.resolve();
   maj.then(function() {
@@ -1102,6 +1107,11 @@ function syncEcheances() {
     if (!l.dateDebut && d0) { l.dateDebut = d0; echPush(l.notionPageId, {'Date début': {date: {start: d0}}}); }
     recalcJ(l);
     (l.mesures || []).forEach(function(m) { if (m.notionPageId && m.jNotion !== m.jplus) { m.jNotion = m.jplus; echPush(m.notionPageId, {'J+': {number: m.jplus}}); } });
+    (l.mesures || []).forEach(function(m) {
+      if (!m.notionPageId) return;
+      var k = computeKadj(m, l); k = k == null ? null : parseFloat(k.toFixed(4));
+      if ((m.kadj == null ? null : parseFloat((+m.kadj).toFixed(4))) !== k) { m.kadj = k; echPush(m.notionPageId, {'Kadj': {number: k}}); }
+    });
     (l.sechages || []).forEach(function(r) { if (r.notionPageId && r.jNotion !== r.num) { r.jNotion = r.num; echPush(r.notionPageId, {'J+': {number: r.num}, 'Nom': {title: [{text: {content: 'Séchage J+' + r.num + ' - ' + (l.ref || l.int)}}]}}); } });
     var ev = evalLot(l), act = ev.code === 'aucune' ? 'Terminé' : (ev.label || ''), ech = ev.code === 'aucune' ? '' : (ev.due || '');
     if (act === (l.prochaine || '') && ech === (l.echeance || '')) return;
@@ -1355,11 +1365,12 @@ function fPctP(x) { return x == null ? '-' : (x > 0 ? '+' : '') + Math.round(x) 
 function computeKadj(m, lot) {
   if (!m || m.cond == null) return null;
   var vol = m.volume || parseFloat(lot.volume || 0), poids = parseFloat(lot.poids || 0);
-  if (!vol || !poids) return null;
-  // Si C0 absent, on calcule mais on marque l'approximation (Unruh 2001)
-  // K_adj = (Cond - C0) x V / Poids : C0 = conductivité eau neuve du cycle
-  var c0 = (m.cond0 != null && m.cond0 > 0) ? m.cond0 : 0;
-  m._c0manquant = (m.cond0 == null || m.cond0 === 0); // flag pour l'UI
+  // K_adj = (Cond - C0) x V / masse, C0 = conductivité de l'eau neuve du bain (celle du relevé, sinon celle du même bain).
+  // Sans C0, le calcul n'a pas de sens avec l'eau du robinet (C0 de l'ordre de la conductivité mesurée) : non calculable.
+  var c0 = (m.cond0 != null && m.cond0 > 0) ? m.cond0 : null;
+  if (c0 == null) { var b = bainsDe(lot).filter(function(x) { return x.mesures.indexOf(m) >= 0; })[0]; c0 = b ? b.c0 : null; }
+  m._c0manquant = c0 == null;
+  if (!vol || !poids || c0 == null) return null;
   return Math.max(0, (m.cond - c0) * vol / poids);
 }
 
@@ -1482,9 +1493,17 @@ function majNouveauBain() {
     gid('b-cy').value = b.cycle;
     if (b.c0 != null) gid('b-cond0').value = b.c0;
     if (volDuBain(b)) gid('b-vol').value = volDuBain(b);
+    var e = b.mesures.filter(function(m) { return m.eau; }).pop(); if (e) gid('b-eau').value = e.eau;   // même eau que le bain en cours
   }
+  if (gid('eau-note')) gid('eau-note').textContent = '';
   infoBain();
   if (typeof calcKadj === 'function') calcKadj();
+}
+// Type d'eau cohérent avec C0 : eau du robinet ≥ 150 µS/cm, eau déminéralisée ou distillée < 50 µS/cm
+function eauSelonC0(c0, eau) { if (!(c0 > 0)) return eau; if (c0 < 50 && eau === 'robinet') return 'demi'; if (c0 >= 150 && eau !== 'robinet') return 'robinet'; return eau; }
+function majEau() {
+  var sel = gid('b-eau'), e = eauSelonC0(fv('b-cond0'), sel.value);
+  if (e !== sel.value) { sel.value = e; gid('eau-note').textContent = '(ajusté d\'après C₀)'; }
 }
 // J+ du formulaire (lecture seule) : recalculés à chaque changement d'objet ou de date
 function majJplus() {
@@ -1557,7 +1576,7 @@ function affMes(lot) {
   gid('mes-list').innerHTML = (!lot.mesures || !lot.mesures.length) ? '<div style="font-size:11px;color:#4A5F72;padding:6px 0">Aucun bain.</div>' :
     '<div class="mlist">' + lot.mesures.map(function(m, i) {
       var k = computeKadj(m, lot);
-      var jb = jBain(lot, m), quoi = m.cond != null ? 'Cond. ' + m.cond + ' µS/cm · K<sub>adj</sub> ' + (k != null ? k.toFixed(2) : '-') : 'Mise en place' + (m.cond0 != null ? ' (eau neuve ' + m.cond0 + ' µS/cm)' : '');
+      var jb = jBain(lot, m), quoi = m.cond != null ? 'Cond. ' + m.cond + ' µS/cm · K<sub>adj</sub> ' + (k != null ? k.toFixed(2) : m._c0manquant ? 'n.c. (C₀ manquant)' : 'n.c.') : 'Mise en place' + (m.cond0 != null ? ' (eau neuve ' + m.cond0 + ' µS/cm)' : '');
       return '<div class="mlist-row"><span>' + fDate(m.date) + ' · J+' + m.jplus + ' · bain ' + m.cycle + (jb ? ' (j' + jb + ')' : '') + ' - ' + quoi + (m.operateur ? ' · ' + esc(m.operateur) : '') + (estDoublon(lot, i) ? ' <span class="badge b-warn" title="Même date, même bain, même valeur qu\'un autre relevé : supprimer le doublon">doublon ?</span>' : '') + '</span><span style="white-space:nowrap"><button class="x-btn" title="Modifier" onclick="editerBain(\'' + lot.id + '\',' + i + ')">✎</button><button class="x-btn" title="Supprimer" onclick="delM(\'' + lot.id + '\',' + i + ')">✕</button></span></div>';
     }).join('') + '</div>';
   var sechs = lot.sechages || [];
@@ -1632,11 +1651,12 @@ function checkConsecutiveNeg(lot) {
 }
 
 function calcKadj() {
-  var cond = fv('b-cond'), c0 = fv('b-cond0') || 0, vol = fv('b-vol');
+  var cond = fv('b-cond'), c0 = fv('b-cond0'), vol = fv('b-vol');
   var id = gid('s-sel') ? gid('s-sel').value : ''; var lot = gL(id);
   var poids = fv('b-masse') || (lot ? parseFloat(lot.poids || 0) : 0);
   var box = gid('kadj-display'); if (!box) return;
   if (isNaN(cond) || !vol || !poids) { box.innerHTML = '<div style="font-size:10px;color:#4A5F72;margin-top:6px">Renseignez conductivité + volume + masse de l\'objet</div>'; return; }
+  if (!(c0 > 0)) { box.innerHTML = '<div class="alert a-warn" style="margin:6px 0 0;font-size:10px">C₀ (conductivité de l\'eau neuve) non renseigné : K<sub>adj</sub> non calculable.</div>'; return; }
   var k = Math.max(0, (cond - c0) * vol / poids);
   var cl = k <= A.cfg.kadj ? 'a-ok' : k <= A.cfg.kadj * 3 ? 'a-warn' : 'a-info';
   box.innerHTML = '<div class="kadj-box"><div class="kadj-val">K<sub>adj</sub> = ' + k.toFixed(3) + '</div><div class="kadj-lbl">(' + cond + ' − ' + c0 + ') × ' + vol + ' L / ' + poids + ' g</div></div><div class="alert ' + cl + '" style="margin:6px 0 0;font-size:10px">' + (k <= A.cfg.kadj ? 'Plateau - surveiller anions' : 'Courbe active - continuer le dessalement') + '</div>';
@@ -1681,10 +1701,13 @@ function enregB() {
   var pg = fv('b-masse') || parseFloat(lot.poids || 0), lkg = vol && pg ? vol / (pg / 1000) : null;
   if (lkg != null && (lkg > (A.cfg.litresKg || 5) * 10 || lkg < (A.cfg.litresKgMin || 3) / 3) &&
       !confirm('Volume de ' + vol + ' L pour ' + pg + ' g, soit ' + (lkg >= 10 ? Math.round(lkg) : lkg.toFixed(1)) + ' L/kg (conseillé : ' + (A.cfg.litresKg || 5) + ' L/kg). Le volume est-il juste ?')) return;
+  if (nouv && c0 == null && !confirm('Conductivité de l\'eau neuve (C₀) non renseignée : le K_adj de ce bain ne pourra pas être calculé. Enregistrer quand même ?')) return;
+  var eauOk = eauSelonC0(c0, gid('b-eau').value);
+  if (eauOk !== gid('b-eau').value && confirm('C₀ = ' + c0 + ' µS/cm ne correspond pas à une eau « ' + gid('b-eau').selectedOptions[0].text.toLowerCase() + ' ». Enregistrer en eau « ' + (eauOk === 'demi' ? 'déminéralisée' : 'du robinet') + ' » ?')) gid('b-eau').value = eauOk;
   if (lot.mesures.some(function(x) { return x.date === date && (parseInt(x.cycle, 10) || 1) === cycle && x.cond === cond; }) &&
       !confirm('Un relevé identique est déjà enregistré (bain ' + cycle + ', ' + fDate(date) + (cond != null ? ', ' + cond + ' µS/cm' : ', mise en place') + '). L\'enregistrer une seconde fois ?')) return;
   var kadj = null;
-  if (cond != null && vol && lot.poids) { kadj = Math.max(0, (cond - (c0 || 0)) * vol / parseFloat(lot.poids)); }
+  if (cond != null && vol && lot.poids && c0 != null) { kadj = Math.max(0, (cond - c0) * vol / parseFloat(lot.poids)); }
   var m = {
     date: date, jplus: jPlus({dateDebut: lot.dateDebut, mesures: lot.mesures.concat([{date: date}])}, date),
     cycle: cycle, volume: vol,
