@@ -999,6 +999,23 @@ function choixTitrage(s, veMax) {
   return best;
 }
 
+// Valeur au seuil : quel titrage permet de trancher ? La précision utile n'est pas 10 % du seuil
+// mais l'écart entre la valeur trouvée et le seuil. On ne propose que des conditions réellement
+// plus précises que celles déjà employées (sinon le conseil renverrait au même titrage).
+// Retourne {n, ve, inc, sansVol} ou null si aucun titrage raisonnable ne permet de trancher.
+function titragePourTrancher(m, s, volDispo) {
+  var ecart = Math.abs(m.cl - s), daAct = incAbs(m);
+  if (!(ecart > 0) || !(daAct > 0)) return null;
+  var sansVol = !(volDispo > 0);
+  var veMax = sansVol ? 50 : Math.max(5, Math.min(50, Math.floor(volDispo * (A.cfg.prelMax / 100) / 5) * 5));
+  var cible = 0.8 * ecart;   // marge : incertitude visée = 80 % de l'écart observé
+  for (var i = NORMALITES.length - 1; i >= 0; i--) {   // la plus diluée d'abord : le plus petit prélèvement
+    var n = NORMALITES[i], ve = Math.ceil(LECTURE_BURETTE * n * 35450 / cible / 5) * 5, inc = incPour(n, ve);
+    if (ve <= veMax && inc < daAct - 1e-9) return {n: n, ve: ve, inc: inc, sansVol: sansVol};
+  }
+  return null;
+}
+
 // Phrase de conseil. volDispo = volume de bain réellement disponible (mL), facultatif.
 function conseilPrecision(s, volDispo) {
   // Plafond par défaut quand le volume du bain est inconnu : on ne propose jamais
@@ -1177,9 +1194,17 @@ function evalMesure(lot, m, liste) {
           (conseilPrecision ? ' (' + conseilPrecision(s, bilanPrelevements(lot, cy).reste) + ')' : '') + '.'});
   }
   var da = incAbs(m);
-  if (da != null && Math.abs(m.cl - s) <= da)
-    return res({statut: 'Précision insuffisante', cls: 'b-warn', acl: 'a-warn', code: 'titrer', due: m.date,
-      msg: c + ' ± ' + fNum(da, 1) + ' mg/L : l\'incertitude du titrage (N = ' + fNum(m.nagno3, 3) + ' mol/L, ' + fNum(m.vech, 0) + ' mL d\'échantillon) englobe le seuil de fin (' + fNum(s, 1) + ' mg/L), la valeur ne permet pas de conclure. Retitrer ce bain avec ' + conseilPrecision(s, bilanPrelevements(lot, cy).reste) + '.'});
+  if (da != null && Math.abs(m.cl - s) <= da) {
+    var base = c + ' ± ' + fNum(da, 1) + ' mg/L : l\'incertitude du titrage (N = ' + fNum(m.nagno3, 3) + ' mol/L, ' + fNum(m.vech, 0) + ' mL d\'échantillon) englobe le seuil de fin (' + fNum(s, 1) + ' mg/L), la valeur ne permet pas de conclure. ';
+    var tt = titragePourTrancher(m, s, bilanPrelevements(lot, cy).reste);
+    if (tt)
+      return res({statut: 'Précision insuffisante', cls: 'b-warn', acl: 'a-warn', code: 'titrer', due: m.date,
+        msg: base + 'Pour trancher, il faut une incertitude inférieure à l\'écart au seuil (' + fNum(Math.abs(m.cl - s), 1) + ' mg/L) : retitrer ce bain avec AgNO₃ ' + fNum(tt.n, 3) + ' mol/L et ' + tt.ve + ' mL d\'échantillon (±' + fNum(tt.inc, 2) + ' mg/L)' + (tt.sansVol ? ', si le volume du bain le permet (volume du bain non renseigné)' : '') + '.'});
+    // Aucun titrage plus précis possible sans trop prélever : attendre, la [Cl⁻] ne peut que monter dans un bain fermé
+    var d2 = addJours(m.date, C.jecart);
+    return res({statut: 'Au seuil - à confirmer', cls: 'b-warn', acl: 'a-warn', code: 'titrer', due: d2,
+      msg: base + 'Ces conditions sont déjà les plus précises possibles sans trop prélever : retitrer aujourd\'hui donnerait la même incertitude. Retitrer ce bain à partir du ' + fDate(d2) + ' (' + C.jecart + ' j) : si la [Cl⁻] dépasse alors ' + fNum(s + da, 1) + ' mg/L, l\'extraction se poursuit ; si elle reste dans l\'incertitude du seuil, considérer par prudence que le seuil n\'est pas atteint et renouveler le bain.'});
+  }
   if (m.cl > s) {
     if (dCl != null && dj != null && dj >= C.jecart && dCl <= C.dc)
       return res({statut: 'Plateau - changer le bain', cls: 'b-alert', acl: 'a-alert', code: 'changer',
@@ -1762,7 +1787,7 @@ function majTitrage() {
   // titrage de marge : tant que la valeur reste loin du seuil, l'AgNO₃ courant
   // suffit et il n'y a aucune raison de sortir un deuxième flacon.
   var da_ = incAbs(m), zoneBascule = 3 * seuil(lot);
-  if (!estQ(m) && da_ != null && da_ > 0.1 * seuil(lot) && m.cl < zoneBascule && ev.statut !== 'Précision insuffisante') {
+  if (!estQ(m) && da_ != null && da_ > 0.1 * seuil(lot) && m.cl < zoneBascule && ev.statut !== 'Précision insuffisante' && ev.statut !== 'Au seuil - à confirmer') {
     var cBas = choixTitrage(seuil(lot), volDisp > 0 ? Math.max(5, Math.min(50, Math.floor(volDisp * (A.cfg.prelMax / 100) / 5) * 5)) : Math.max(20, A.cfg.vech || 0));
     h += '<div class="alert a-warn small"><b>Passer à l\'AgNO₃ dilué au prochain titrage de ce lot</b><br>'
       + fNum(m.cl, 1) + ' mg/L : la valeur entre dans la zone où l\'incertitude actuelle (±' + fNum(da_, 1) + ' mg/L) ne permettra bientôt plus de conclure face au seuil de ' + fNum(seuil(lot), 1) + ' mg/L.<br>'
@@ -2324,7 +2349,8 @@ function renderProtocole() {
      ['Sous seuil - renouveler le bain', '[Cl⁻] basse dans un bain n° < ' + C.nbmin, 'Changer le bain et vérifier que l\'extraction ne reprend pas'],
      ['Sous seuil - trop tôt', 'Bain en place depuis moins de ' + C.jmin + ' j', 'Retitrer après ' + C.jmin + ' j d\'immersion'],
      ['Quantab bas - Mohr au prochain titrage', 'Bandelette proche du seuil de fin ou sous sa gamme', 'Laisser le bain en place ; faire le prochain titrage prévu par Mohr'],
-     ['Précision insuffisante', 'L\'incertitude du titrage englobe le seuil de fin', 'Retitrer avec AgNO₃ plus dilué ou un échantillon plus grand'],
+     ['Précision insuffisante', 'L\'incertitude du titrage englobe le seuil de fin', 'Retitrer avec des conditions plus précises (AgNO₃ dilué, échantillon plus grand) calculées d\'après l\'écart au seuil'],
+     ['Au seuil - à confirmer', 'Valeur dans l\'incertitude du seuil, titrage déjà au plus précis', 'Retitrer ≥ ' + C.jecart + ' j plus tard ; si la valeur reste au seuil, renouveler le bain par prudence'],
      ['Sous seuil - à confirmer', 'Un titrage bas, confirmation nécessaire', 'Retitrer le même bain ≥ ' + C.jecart + ' j plus tard'],
      ['OK - arrêt validé', 'Critères de fin atteints', 'Passer aux rinçages'],
      ['Baisse - vérifier', 'La [Cl⁻] a baissé dans un même bain (impossible en bain fermé)', 'Contrôler le titrage et la saisie'],
