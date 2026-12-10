@@ -103,7 +103,7 @@ input[readonly]{background:#F1F4F7;color:#4A5F72}
 .hist-htitle{font-size:10px;font-weight:600;letter-spacing:0.7px;text-transform:uppercase;color:#fff}
 .hist-nb{font-size:10px;color:rgba(255,255,255,0.7)}
 .hist-cz{padding:8px 12px;border-bottom:0.5px solid #D8E4EE}
-.hist-cw{height:80px;position:relative}
+.hist-cw{position:relative}
 .hist-rows{padding:8px 12px}
 .hist-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:0.5px solid #D8E4EE;font-size:11px}
 .hist-row:last-child{border-bottom:none}
@@ -138,6 +138,8 @@ input[readonly]{background:#F1F4F7;color:#4A5F72}
 .tip{display:none;background:#fff;border:0.5px solid #BBCFDF;border-radius:8px;padding:8px 10px;font-size:10px;line-height:1.5;color:#1A2A3A;margin-top:4px}
 .tip.show{display:block}
 .chart-wrap{height:190px;position:relative;margin-top:9px}
+.svgbox{margin-top:8px}
+.lg-suivi{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:10px;color:#4A5F72}.lg-suivi span{display:inline-flex;align-items:center;gap:5px}.lg-suivi i{display:inline-block;width:16px;border-top:2px solid #125c8a}.lg-suivi i.chg{border-top:2px dashed #7FA6C2}.lg-suivi i.seuil{border-top:2px dashed #27623A}.lg-suivi i.cum{border-top:2px dashed #6B4FA0}
 /* TABLE */
 .ht{width:100%;font-size:10px;border-collapse:collapse;table-layout:fixed}
 .ht th{padding:5px;background:#125c8a;color:#fff;font-size:9px;font-weight:600;text-transform:uppercase;text-align:left}
@@ -338,7 +340,7 @@ input[readonly]{background:#F1F4F7;color:#4A5F72}
       <div class="saisie-side">
         <div class="hist-panel">
           <div class="hist-hdr"><span class="hist-htitle">Historique K<sub style="font-size:7px">adj</sub></span><span class="hist-nb" id="h-nb">-</span></div>
-          <div id="h-cz" class="hist-cz" style="display:none"><div class="hist-cw"><canvas id="h-chart"></canvas></div></div>
+          <div id="h-cz" class="hist-cz" style="display:none"><div class="hist-cw" id="h-svg"></div></div>
           <div class="hist-rows" id="h-rows"><div class="hist-empty">Sélectionnez un objet</div></div>
           <div id="h-foot" style="display:none" class="hist-foot"></div>
         </div>
@@ -389,8 +391,8 @@ input[readonly]{background:#F1F4F7;color:#4A5F72}
   <div class="card"><div class="card-title">Objet</div><select id="r-sel" onchange="loadRap()"><option value="">- Sélectionner -</option></select></div>
   <div id="r-cont" style="display:none">
     <div class="card"><div class="card-title">Synthèse</div><div id="r-info"></div><div class="metrics" id="r-met"></div></div>
-    <div class="card"><div class="card-title">Évolution K<sub>adj</sub></div><div class="chart-wrap"><canvas id="r-chart"></canvas></div></div>
-    <div class="card" id="rc-card" style="display:none"><div class="card-title">Conductivité par bain (µS/cm)</div><div class="chart-wrap"><canvas id="rc-chart"></canvas></div></div>
+    <div class="card"><div class="card-title">Suivi des bains</div><div class="svgbox" id="r-svg"></div></div>
+    <div class="card" id="rc-card" style="display:none"><div class="card-title">Conductivité mesurée par bain (µS/cm)</div><div class="svgbox" id="rc-svg"></div></div>
     <div class="card"><div class="card-title">Tableau des bains</div>
       <div style="overflow-x:auto"><table class="ht"><thead><tr><th style="width:14%">Date</th><th style="width:5%">J+</th><th style="width:5%">B.</th><th style="width:11%">Cond.</th><th style="width:11%">K<sub>adj</sub></th><th style="width:8%">Cl⁻</th><th style="width:8%">NO₃⁻</th><th style="width:8%">SO₄²⁻</th><th style="width:18%">Statut</th><th style="width:6%"></th></tr></thead><tbody id="r-tbody"></tbody></table></div>
     </div>
@@ -1448,6 +1450,113 @@ function messageEtat(lot) {
   return r;
 }
 
+// ============================================================
+// GRAPHIQUE DE SUIVI DES BAINS (sur le modèle de KORE)
+// Une courbe par bain, qui repart de zéro à chaque eau neuve ; changements d'eau marqués (B.1, B.2…)
+// sur une bande de fond alternée ; seuil de K_adj ; sels extraits cumulés (somme des K_adj de fin de bain).
+// o = {w, h, compact, mesure: 'kadj' (défaut, conductivité nette si K_adj non calculable) | 'brute'}
+// ============================================================
+function svgSuivi(lot, o) {
+  o = o || {}; var W = o.w || 560, H = o.h || 220, compact = !!o.compact, C = A.cfg;
+  var bs = bainsDe(lot), t0 = debutLot(lot);
+  if (!bs.length || !t0) return '';
+  var fn = function(v, d) { return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ','); };
+  var jx = function(d) { return Math.max(0, joursEntre(t0, d) || 0); };
+  var lus = [];
+  bs.forEach(function(b) { b.lus = b.mesures.filter(function(m) { return m.cond != null; }); lus = lus.concat(b.lus); });
+  if (!lus.length) return '';
+  var brute = o.mesure === 'brute';
+  var modeK = !brute && lus.every(function(m) { return computeKadj(m, lot) != null; });
+  var val = function(m, b) { return brute ? m.cond : modeK ? computeKadj(m, lot) : condNette(m, b); };
+  var depart = function(b) { return brute ? b.c0 : 0; };   // eau neuve : C0 en brut, zéro en net / K_adj
+  var unite = modeK ? 'K<tspan font-size="70%" dy="2">adj</tspan>' : brute ? 'conductivité (µS/cm)' : 'conductivité nette (µS/cm)';
+  // échelles
+  var xMax = 1;
+  bs.forEach(function(b) { b.mesures.forEach(function(m) { if (m.date) xMax = Math.max(xMax, jx(m.date)); }); });
+  var sch = sechagesApresBain(lot); sch.forEach(function(r) { if (r.date) xMax = Math.max(xMax, jx(r.date)); });
+  var s = modeK ? C.kadj : null, yMax = s ? s * 1.2 : 0;
+  bs.forEach(function(b) { b.lus.forEach(function(m) { yMax = Math.max(yMax, val(m, b) || 0); }); if (brute && b.c0) yMax = Math.max(yMax, b.c0); });
+  yMax = (yMax || 1) * 1.1;
+  var racine = !!s && yMax / s > 8;   // échelle racine carrée : lire aussi les faibles valeurs près du seuil
+  var tr = function(v) { return racine ? Math.sqrt(Math.max(0, v)) : v; };
+  // sels extraits cumulés : K_adj de fin de chaque bain additionnés (indice, mode K_adj seulement)
+  var cumPts = [], cum = 0;
+  if (modeK) bs.forEach(function(b) {
+    b.lus.forEach(function(m) { cumPts.push({x: jx(m.date), y: cum + computeKadj(m, lot), m: m, b: b}); });
+    if (b.lus.length) cum += computeKadj(b.lus[b.lus.length - 1], lot);
+  });
+  var cMax = 1; cumPts.forEach(function(p) { cMax = Math.max(cMax, p.y); }); cMax *= 1.1;
+  var avecCum = cumPts.length > 1 && bs.length > 1;
+  var PL = compact ? 30 : 48, PR = avecCum ? (compact ? 30 : 50) : 12, PT = compact ? 14 : 16, PB = compact ? 18 : 30, gW = W - PL - PR, gH = H - PT - PB;
+  var X = function(j) { return PL + j / xMax * gW; }, Y = function(v) { return PT + gH - tr(v) / tr(yMax) * gH; }, Y2 = function(v) { return PT + gH - v / cMax * gH; };
+  var fs = compact ? 8 : 9, g = '';
+  // bandes de fond alternées : chaque bain occupe sa propre plage
+  bs.forEach(function(b, i) {
+    var x1 = X(jx(b.mesures[0].date)), x2 = i < bs.length - 1 ? X(jx(bs[i + 1].mesures[0].date)) : X(sch.length ? jx(sch[0].date) : xMax);
+    if (i % 2 === 1 && x2 > x1) g += '<rect x="' + x1 + '" y="' + PT + '" width="' + (x2 - x1) + '" height="' + gH + '" fill="#EEF4F9"/>';
+  });
+  // grille + graduations
+  var nice = function(max) { var raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(function(f) { return f * p; }).filter(function(x) { return x >= raw; })[0], t = []; for (var v = 0; v <= max + 1e-9; v += st) t.push(v); return t; };
+  var ticks = nice(yMax);
+  if (racine) { ticks = [0, s]; [1, 5, 10, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500, 1000].forEach(function(v) {   // graduations assez espacées sur l'échelle √
+    var dern = ticks[ticks.length - 1]; if (v <= yMax && v > s && tr(v) - tr(dern) > tr(yMax) * 0.1) ticks.push(v); }); }
+  ticks.forEach(function(v) {
+    g += '<line x1="' + PL + '" y1="' + Y(v) + '" x2="' + (PL + gW) + '" y2="' + Y(v) + '" stroke="#E3E9EE" stroke-width="0.6"/>';
+    g += '<text x="' + (PL - 4) + '" y="' + (Y(v) + 3) + '" text-anchor="end" font-size="' + fs + '" fill="#4A5F72">' + fn(v, v > 0 && v < 10 && v % 1 ? 1 : 0) + '</text>';
+  });
+  if (avecCum) { var ct = nice(cMax); cMax = ct[ct.length - 1] >= cMax ? Math.max(cMax, ct[ct.length - 1]) : cMax; ct.forEach(function(v) { g += '<text x="' + (PL + gW + 4) + '" y="' + (Y2(v) + 3) + '" font-size="' + fs + '" fill="#6B4FA0">' + fn(v, v % 1 ? 1 : 0) + '</text>'; }); }
+  // changements d'eau
+  bs.forEach(function(b) {
+    var x = X(jx(b.mesures[0].date));
+    g += '<line x1="' + x + '" y1="' + PT + '" x2="' + x + '" y2="' + (PT + gH) + '" stroke="#7FA6C2" stroke-width="0.9" stroke-dasharray="3,3"/>';
+    g += '<text x="' + (x + 3) + '" y="' + (PT - 4) + '" font-size="' + fs + '" font-weight="700" fill="#125c8a">B.' + b.cycle + '</text>';
+  });
+  if (sch.length) { var xs = X(jx(sch[0].date)), fin = xs > PL + gW - 40; g += '<line x1="' + xs + '" y1="' + PT + '" x2="' + xs + '" y2="' + (PT + gH) + '" stroke="#27623A" stroke-width="0.9" stroke-dasharray="3,3"/><text x="' + (fin ? xs - 3 : xs + 3) + '" y="' + (PT - 4) + '" text-anchor="' + (fin ? 'end' : 'start') + '" font-size="' + fs + '" font-weight="700" fill="#27623A">Séchage</text>'; }
+  // seuil de K_adj
+  if (s) {
+    g += '<line x1="' + PL + '" y1="' + Y(s) + '" x2="' + (PL + gW) + '" y2="' + Y(s) + '" stroke="#27623A" stroke-width="1.2" stroke-dasharray="5,4"/>';
+    if (!compact) g += '<text x="' + (PL + gW - 3) + '" y="' + (Y(s) - 3) + '" text-anchor="end" font-size="8" fill="#27623A">seuil ' + fn(s, s < 10 ? 1 : 0) + '</text>';
+  }
+  // une courbe par bain, depuis l'eau neuve
+  bs.forEach(function(b) {
+    if (!b.lus.length) return;
+    var x0 = jx(b.mesures[0].date), d0 = depart(b), d = '';
+    if (b.mesures[0].cond == null && d0 != null) d = 'M' + X(x0) + ',' + Y(d0);
+    b.lus.forEach(function(m) { d += (d ? ' L' : 'M') + X(jx(m.date)) + ',' + Y(val(m, b)); });
+    g += '<path d="' + d + '" fill="none" stroke="#125c8a" stroke-width="' + (compact ? 1.6 : 2) + '" stroke-linejoin="round"/>';
+    if (d0 != null && b.mesures[0].cond == null) g += '<circle cx="' + X(x0) + '" cy="' + Y(d0) + '" r="' + (compact ? 1.8 : 2.5) + '" fill="#fff" stroke="#125c8a" stroke-width="1"><title>' + esc(fDate(b.mesures[0].date) + ' - B.' + b.cycle + ' : eau neuve' + (b.c0 ? ' (C₀ ' + fn(b.c0, b.c0 < 10 ? 2 : 0) + ' µS/cm)' : '')) + '</title></circle>';
+    b.lus.forEach(function(m) {
+      var v = val(m, b), k = computeKadj(m, lot), col = !modeK ? '#125c8a' : k <= C.kadj ? '#27623A' : k <= C.kadj * 2 ? '#B06B00' : '#125c8a';
+      g += '<circle cx="' + X(jx(m.date)) + '" cy="' + Y(v) + '" r="' + (compact ? 2.6 : 3.6) + '" fill="' + col + '" stroke="#fff" stroke-width="1"><title>' +
+        esc(fDate(m.date) + ' - J+' + m.jplus + ' - B.' + b.cycle + ' - ' + m.cond + ' µS/cm' + (k != null ? ' - K_adj ' + fn(k, 2) : '') + ' - ' + statutMesure(lot, m).txt) + '</title></circle>';
+    });
+  });
+  // sels extraits cumulés
+  if (avecCum) {
+    var dc = ''; cumPts.forEach(function(p) { dc += (dc ? ' L' : 'M') + X(p.x) + ',' + Y2(p.y); });
+    g += '<path d="' + dc + '" fill="none" stroke="#6B4FA0" stroke-width="1.4" stroke-dasharray="5,3"/>';
+    cumPts.forEach(function(p) { g += '<rect x="' + (X(p.x) - 2) + '" y="' + (Y2(p.y) - 2) + '" width="4" height="4" fill="#6B4FA0"><title>' + esc(fDate(p.m.date) + ' - sels extraits cumulés : K_adj ' + fn(p.y, 1)) + '</title></rect>'; });
+  }
+  // axe des jours
+  var pas = xMax <= 10 ? 1 : xMax <= 20 ? 2 : xMax <= 45 ? 7 : xMax <= 120 ? 14 : 30;
+  for (var j = 0; j <= xMax; j += pas) g += '<text x="' + X(j) + '" y="' + (PT + gH + (compact ? 10 : 12)) + '" text-anchor="middle" font-size="' + fs + '" fill="#4A5F72">' + j + '</text>';
+  g += '<line x1="' + PL + '" y1="' + (PT + gH) + '" x2="' + (PL + gW) + '" y2="' + (PT + gH) + '" stroke="#9AAAB8" stroke-width="0.8"/>';
+  if (!compact) {
+    g += '<text x="' + (PL + gW / 2) + '" y="' + (H - 3) + '" text-anchor="middle" font-size="9" fill="#4A5F72">jours depuis le début du dessalement (' + fDate(t0) + ')</text>';
+    g += '<text transform="translate(11,' + (PT + gH / 2) + ') rotate(-90)" text-anchor="middle" font-size="9" fill="#125c8a">' + unite + (racine ? ' (échelle √)' : '') + '</text>';
+    if (avecCum) g += '<text transform="translate(' + (W - 6) + ',' + (PT + gH / 2) + ') rotate(90)" text-anchor="middle" font-size="9" fill="#6B4FA0">sels extraits cumulés (K<tspan font-size="70%" dy="2">adj</tspan>)</text>';
+  }
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Suivi des bains" style="width:100%;height:auto;display:block">' + g + '</svg>';
+}
+function legendeSuivi(lot, brute) {
+  var bs = bainsDe(lot), lus = (lot.mesures || []).filter(function(m) { return m.cond != null; });
+  var modeK = !brute && lus.length && lus.every(function(m) { return computeKadj(m, lot) != null; });
+  return '<div class="lg-suivi"><span><i></i>' + (modeK ? 'K<sub>adj</sub>' : brute ? 'Conductivité' : 'Conductivité nette') + ' par bain (repart de l\'eau neuve)</span>' +
+    '<span><i class="chg"></i>Changement d\'eau (B.n)</span>' +
+    (modeK ? '<span><i class="seuil"></i>Seuil K<sub>adj</sub> ' + String(A.cfg.kadj).replace('.', ',') + '</span>' : '') +
+    (modeK && bs.length > 1 ? '<span><i class="cum"></i>Sels extraits cumulés (somme des K<sub>adj</sub> de fin de bain)</span>' : '') + '</div>';
+}
+
 function fillS() {
   var s1 = gid('s-sel'), s2 = gid('r-sel');
   var opts = A.lots.slice().sort(function(a, b) { return TRI_NAT.compare(cleDossier(a), cleDossier(b)) || triNaturel(a, b); }).map(function(l) { return '<option value="' + l.id + '">' + l.ref + ' - ' + l.int + '</option>'; }).join('');
@@ -1633,12 +1742,9 @@ function affH(lot) {
   rows.innerHTML = rh;
   var lastK = dernierK(lot);
   if (ms && lastK != null) ms.textContent = '- K=' + lastK.toFixed(2);
-  var mKv = mms.filter(function(m) { return computeKadj(m, lot) != null; });
-  if (mKv.length >= 2) {
-    cz.style.display = 'block';
-    var ctx = gid('h-chart').getContext('2d');
-    A.hc = new Chart(ctx, {type: 'line', data: {labels: mKv.map(function(m) { return m.date ? m.date.slice(5) : 'J+' + m.jplus; }), datasets: [{data: mKv.map(function(m) { return parseFloat(computeKadj(m, lot).toFixed(3)); }), borderColor: '#125c8a', backgroundColor: 'rgba(18,92,138,0.08)', borderWidth: 1.5, pointRadius: 2, tension: 0.3, fill: true}, {label: 'Seuil', data: mKv.map(function() { return A.cfg.kadj; }), borderColor: '#27623A', borderDash: [4, 3], borderWidth: 1, pointRadius: 0}]}, options: {responsive: true, maintainAspectRatio: false, animation: false, plugins: {legend: {display: false}}, scales: {x: {display: false}, y: {display: true, grid: {color: 'rgba(0,0,0,0.04)'}, ticks: {font: {size: 9}, maxTicksLimit: 4}}}}});
-  } else cz.style.display = 'none';
+  // Graphique de suivi : une courbe par bain, comme dans KORE
+  var sv = svgSuivi(lot, {w: 300, h: 150, compact: true});
+  if (sv) { cz.style.display = 'block'; gid('h-svg').innerHTML = sv; } else cz.style.display = 'none';
   // Même logique que la prochaine action (palier, bains conformes, séchage)
   var et = messageEtat(lot), ac = et.html, acl = et.cls;
   ft.style.display = (ac || c0WarnMsg) ? 'block' : 'none';
@@ -1826,11 +1932,10 @@ function loadRap() {
   var lastK = dernierK(lot);
   gid('r-info').innerHTML = '<div class="info-row"><span class="info-lbl">Référence</span><span class="info-val">' + lot.ref + '</span></div><div class="info-row"><span class="info-lbl">Désignation</span><span class="info-val">' + lot.int + '</span></div><div class="info-row"><span class="info-lbl">Collection</span><span class="info-val">' + (lot.operation || '-') + '</span></div><div class="info-row"><span class="info-lbl">Responsable</span><span class="info-val">' + (lot.responsable || '-') + '</span></div><div class="info-row"><span class="info-lbl">Début du dessalement</span><span class="info-val">' + fDate(debutLot(lot)) + '</span></div><div class="info-row"><span class="info-lbl">Poids / Volume</span><span class="info-val">' + (lot.poids || '-') + ' g / ' + (lot.volume || '-') + ' L</span></div><div class="info-row"><span class="info-lbl">Consolidation</span><span class="info-val">' + (lot.consol || 'non') + '</span></div><div class="info-row"><span class="info-lbl">Fragilité</span><span class="info-val">' + (lot.fragilite || '-') + '</span></div>';
   gid('r-met').innerHTML = '<div class="metric"><div class="metric-val">' + bainsDe(lot).length + '</div><div class="metric-lbl">Bains (' + nb + ' relevé' + (nb > 1 ? 's' : '') + ')</div></div><div class="metric"><div class="metric-val" style="font-size:13px">' + (lastK != null ? lastK.toFixed(2) : '-') + '</div><div class="metric-lbl">K<sub>adj</sub> dernier</div></div><div class="metric"><div class="metric-val">' + nbNeg + '</div><div class="metric-lbl">Bains conformes consécutifs</div></div>';
-  var mKv = lot.mesures.filter(function(m) { return computeKadj(m, lot) != null; });
-  if (mKv.length) { var ctx = gid('r-chart').getContext('2d'); A.mc = new Chart(ctx, {type: 'line', data: {labels: mKv.map(function(m) { return m.date || 'J+' + m.jplus; }), datasets: [{label: 'K_adj', data: mKv.map(function(m) { return parseFloat(computeKadj(m, lot).toFixed(3)); }), borderColor: '#125c8a', backgroundColor: 'rgba(18,92,138,0.08)', borderWidth: 2, pointRadius: 4, tension: 0.3, fill: true}, {label: 'Seuil plateau', data: mKv.map(function() { return A.cfg.kadj; }), borderColor: '#27623A', borderDash: [5, 4], borderWidth: 1, pointRadius: 0}]}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: true, labels: {font: {size: 11}, boxWidth: 14}}}, scales: {y: {title: {display: true, text: 'K_adj'}, grid: {color: 'rgba(0,0,0,0.04)'}, ticks: {font: {size: 10}}}, x: {grid: {display: false}, ticks: {font: {size: 10}}}}}}); }
-  var mCv = lot.mesures.filter(function(m) { return m.cond != null; });
-  var rcc = gid('rc-card');
-  if (mCv.length) { rcc.style.display = 'block'; var ctx2 = gid('rc-chart').getContext('2d'); A.rc = new Chart(ctx2, {type: 'line', data: {labels: mCv.map(function(m) { return m.date || 'J+' + m.jplus; }), datasets: [{label: 'Conductivité (µS/cm)', data: mCv.map(function(m) { return m.cond; }), borderColor: '#5B9EC9', backgroundColor: 'rgba(91,158,201,0.08)', borderWidth: 2, pointRadius: 3, tension: 0.3, fill: true}]}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: true, labels: {font: {size: 11}, boxWidth: 14}}}, scales: {y: {title: {display: true, text: 'µS/cm'}, grid: {color: 'rgba(0,0,0,0.04)'}, ticks: {font: {size: 10}}}, x: {grid: {display: false}, ticks: {font: {size: 10}}}}}}); } else rcc.style.display = 'none';
+  var sv = svgSuivi(lot, {w: 640, h: 250});
+  gid('r-svg').innerHTML = sv ? sv + legendeSuivi(lot) : '<div style="font-size:11px;color:#4A5F72">Pas encore de mesure de conductivité.</div>';
+  var rcc = gid('rc-card'), svb = svgSuivi(lot, {w: 640, h: 220, mesure: 'brute'});
+  if (svb) { rcc.style.display = 'block'; gid('rc-svg').innerHTML = svb + legendeSuivi(lot, true); } else rcc.style.display = 'none';
   gid('r-tbody').innerHTML = (!nb ? '<tr><td colspan="10" style="text-align:center;padding:12px;color:#4A5F72">Aucun bain</td></tr>' : lot.mesures.map(function(m, i) {
     var k = computeKadj(m, lot); var kd = k != null ? k.toFixed(2) : '-';
     var so = statutMesure(lot, m), sc = so.cls, st = so.txt;
@@ -1865,60 +1970,8 @@ function expPDF() {
   // Statut final
   var statutFinal = etat.ev.statut || '-';
 
-  // Générer les points pour le graphique SVG K_adj
-  var mKv = (lot.mesures || []).filter(function(m) { return computeKadj(m, lot) != null; });
-  var svgKadj = '';
-  if (mKv.length >= 2) {
-    var kVals = mKv.map(function(m) { return computeKadj(m, lot); });
-    var kMax = Math.max.apply(null, kVals) * 1.1;
-    var kMin = 0;
-    var W = 580, H = 180, PL = 45, PR = 15, PT = 15, PB = 35;
-    var gW = W - PL - PR, gH = H - PT - PB;
-    var xScale = function(i) { return PL + (i / (mKv.length - 1)) * gW; };
-    var yScale = function(v) { return PT + gH - ((v - kMin) / (kMax - kMin)) * gH; };
-
-    // Aire
-    var areaPath = 'M' + xScale(0) + ',' + yScale(kVals[0]);
-    for (var i = 1; i < kVals.length; i++) areaPath += ' L' + xScale(i) + ',' + yScale(kVals[i]);
-    areaPath += ' L' + xScale(kVals.length-1) + ',' + (PT+gH) + ' L' + xScale(0) + ',' + (PT+gH) + ' Z';
-
-    // Ligne
-    var linePath = 'M' + xScale(0) + ',' + yScale(kVals[0]);
-    for (var i = 1; i < kVals.length; i++) linePath += ' L' + xScale(i) + ',' + yScale(kVals[i]);
-
-    // Seuil
-    var seuilY = yScale(A.cfg.kadj);
-    var seuilLine = 'M' + PL + ',' + seuilY + ' L' + (PL+gW) + ',' + seuilY;
-
-    // Points colorés
-    var points = kVals.map(function(k, i) {
-      var col = k <= A.cfg.kadj ? '#27623A' : k <= A.cfg.kadj * 2 ? '#B06B00' : '#7B1A1A';
-      return '<circle cx="' + xScale(i) + '" cy="' + yScale(k) + '" r="4" fill="' + col + '" stroke="white" stroke-width="1.5"/>';
-    }).join('');
-
-    // Labels X
-    var labelsX = mKv.map(function(m, i) {
-      if (i % Math.ceil(mKv.length / 6) !== 0 && i !== mKv.length - 1) return '';
-      return '<text x="' + xScale(i) + '" y="' + (PT+gH+14) + '" text-anchor="middle" font-size="9" fill="#4A5F72">' + (m.jplus != null ? 'J+' + m.jplus : m.date ? m.date.slice(5) : '') + '</text>';
-    }).join('');
-
-    // Labels Y
-    var yTicks = [0, kMax/2, kMax].map(function(v) {
-      return '<text x="' + (PL-5) + '" y="' + (yScale(v)+3) + '" text-anchor="end" font-size="9" fill="#4A5F72">' + v.toFixed(1) + '</text>' +
-             '<line x1="' + PL + '" y1="' + yScale(v) + '" x2="' + (PL+gW) + '" y2="' + yScale(v) + '" stroke="#eee" stroke-width="0.5"/>';
-    }).join('');
-
-    svgKadj = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:' + H + 'px">' +
-      yTicks +
-      '<path d="' + areaPath + '" fill="rgba(18,92,138,0.08)"/>' +
-      '<path d="' + linePath + '" fill="none" stroke="#125c8a" stroke-width="2"/>' +
-      '<path d="' + seuilLine + '" fill="none" stroke="#27623A" stroke-width="1.5" stroke-dasharray="5,4"/>' +
-      points + labelsX +
-      '<text x="' + (PL+gW-2) + '" y="' + (seuilY-4) + '" text-anchor="end" font-size="9" fill="#27623A">Seuil K=' + A.cfg.kadj + '</text>' +
-      '<text x="' + (PL-35) + '" y="' + (PT+gH/2) + '" text-anchor="middle" font-size="9" fill="#4A5F72" transform="rotate(-90,' + (PL-35) + ',' + (PT+gH/2) + ')">K_adj</text>' +
-      '<text x="' + (PL+gW/2) + '" y="' + (H) + '" text-anchor="middle" font-size="9" fill="#4A5F72">J+ (jours depuis début)</text>' +
-      '</svg>';
-  }
+  // Graphique de suivi des bains (une courbe par bain, comme dans KORE)
+  var svgKadj = svgSuivi(lot, {w: 640, h: 250});
 
   // Graphique séchages SVG
   var svgSech = '';
@@ -2013,6 +2066,7 @@ function expPDF() {
     '.chart-box{background:#FAFCFF;border:1px solid #D8E8F5;border-radius:4px;padding:10px;margin-bottom:10px}' +
     '.chart-title{font-size:10px;font-weight:600;color:#125c8a;margin-bottom:6px}' +
     '.chart-legend{display:flex;gap:14px;margin-top:5px;font-size:9px;color:#4A5F72}' +
+    '.lg-suivi{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;font-size:10px;color:#4A5F72}.lg-suivi span{display:inline-flex;align-items:center;gap:5px}.lg-suivi i{display:inline-block;width:16px;border-top:2px solid #125c8a}.lg-suivi i.chg{border-top:2px dashed #7FA6C2}.lg-suivi i.seuil{border-top:2px dashed #27623A}.lg-suivi i.cum{border-top:2px dashed #6B4FA0}' +
     '.chart-legend span{display:flex;align-items:center;gap:4px}' +
     'table{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:10px}' +
     'th{background:#125c8a;color:#fff;padding:4px 6px;text-align:left;font-size:9px;font-weight:600}' +
@@ -2065,16 +2119,7 @@ function expPDF() {
   H += '<div class="status-box ' + statusClass + '">' + statusMsg + '</div>';
 
   if (svgKadj) {
-    H += '<h2>Évolution de K_adj</h2>' +
-      '<div class="chart-box"><div class="chart-title">K_adj = (Conductivité − C₀) × Volume(L) / Poids sec(g)</div>' +
-      svgKadj +
-      '<div class="chart-legend">' +
-      '<span><svg width="14" height="8"><line x1="0" y1="4" x2="14" y2="4" stroke="#125c8a" stroke-width="2"/></svg> K_adj mesuré</span>' +
-      '<span><svg width="14" height="8"><line x1="0" y1="4" x2="14" y2="4" stroke="#27623A" stroke-width="1.5" stroke-dasharray="4,3"/></svg> Seuil plateau (' + A.cfg.kadj + ')</span>' +
-      '<span><circle cx="5" cy="4" r="4" fill="#27623A"/> Sous seuil</span>' +
-      '<span><circle cx="5" cy="4" r="4" fill="#B06B00"/> À surveiller</span>' +
-      '<span><circle cx="5" cy="4" r="4" fill="#7B1A1A"/> Élevé</span>' +
-      '</div></div>';
+    H += '<h2>Suivi des bains</h2><div class="chart-box">' + svgKadj + legendeSuivi(lot) + '</div>';
   }
 
   H += '<h2>Détail des mesures - bains de dessalement</h2>' +
