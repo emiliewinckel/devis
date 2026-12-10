@@ -981,7 +981,7 @@ const S={mode:null,dossiers:[],d:null,objs:[],journal:[],lots:{},ech:null,loadin
 let view0={selMode:false,dsel:new Set()};
 let view={...view0,v:'home',q:'',filter:'all',oid:null,step:null,sel:new Set(),lotProto:new Set(),lotSt:'terminé'};
 let undo=null,toastT=null,busy=false;
-const API=()=>S.mode==='demo'?Demo:Notion;
+const API=()=>Notion;   // mode démo retiré : uniquement Notion, avec une clé d'accès
 const COM_TITRE='💬 Commentaires ARGOS CR';
 const op=()=>LS.get('argoslab:op','')||'—';
 function st(o,k){if(o.na.includes(sn(k)))return 'na';const x=parseStep(o.steps[k]).x;return x}
@@ -1776,7 +1776,7 @@ function cfgSheet(){
     <p class="hint">La clé d'accès est la même que pour KORE (une clé par appareil, à demander à la responsable du labo).</p>
     <label class="fl">Clé d'accès<input id="ckey" class="ti" value="${esc(CFG.key)}" placeholder="KORE-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters"></label>
     <label class="fl">Serveur<input id="cproxy" class="ti" value="${esc(CFG.proxy)}"></label>
-    <div class="sh-act"><button class="big secondary" data-a="demo">Mode démo</button><button class="big primary" data-a="savecfg">${ICON.check}Se connecter</button></div>
+    <div class="sh-act"><button class="big primary" data-a="savecfg">${ICON.check}Se connecter</button></div>
     <button class="link" data-a="close" style="align-self:center">Fermer</button>`)}
 
 /* ---------- scanner : caméra + jsQR (ou BarcodeDetector) ---------- */
@@ -1937,7 +1937,6 @@ document.addEventListener('click',async e=>{
     case 'addop':{const n=$('#newop').value.trim();if(!n)return;const ops=LS.get('argoslab:ops',[]);if(!ops.includes(n))ops.push(n);LS.set('argoslab:ops',ops);LS.set('argoslab:op',n);closeSheet();render();break}
     case 'cfg':cfgSheet();break;
     case 'savecfg':CFG={key:$('#ckey').value.trim(),proxy:$('#cproxy').value.trim()||DEF_PROXY};LS.set('argoslab:cfg',CFG);closeSheet();S.mode='notion';LS.set('argoslab:mode','notion');await loadHome();if(!LS.get('argoslab:op',''))opSheet();break;
-    case 'demo':closeSheet();S.mode='demo';LS.set('argoslab:mode','demo');await loadHome();if(!LS.get('argoslab:op',''))opSheet();break;
     case 'lot':view={...view,v:'lot',step:null,sel:new Set(),lotProto:new Set(),lotSt:'terminé'};render();scrollTo(0,0);break;
     case 'all':{const c=lotCand();view.sel=view.sel.size===c.length?new Set():new Set(c.map(o=>o.id));render();break}
     case 'apply':{const objs=S.objs.filter(o=>view.sel.has(o.id)),s=view.lotSt==='na'?'na':protosLot(view.step).length?view.lotSt:'terminé';view.sel=new Set();if(s==='na')await naLot(objs,view.step);else await record(objs,view.step,s,[...view.lotProto]);break}
@@ -2186,7 +2185,6 @@ function showLogin(){
             <p class="hint">Même clé que pour KORE, à demander à la responsable du labo.</p>`}
         <p class="lg-err" id="lg-err" role="alert"></p>
         <button type="submit" class="big primary">Entrer</button>
-        <button type="button" class="link lg-demo" data-lg="demo">Découvrir en mode démo</button>
       </form></div>`;
     el.querySelector('.lg-eye').appendChild(ico);
     document.body.appendChild(el);document.body.classList.add('locked');
@@ -2198,12 +2196,12 @@ function showLogin(){
     el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
       if(b.dataset.lop){sel(b.dataset.lop);return}
       if(b.dataset.lg==='key'){const k=el.querySelector('#lg-key');k.hidden=false;k.value='';k.placeholder='KORE-XXXX-XXXX-XXXX-XXXX';k.focus();b.closest('.lg-ok').remove();return}
-      if(b.dataset.lg==='demo')finish('demo',name()||'Démo')});
+});
     el.querySelector('#lg-op').addEventListener('input',()=>el.querySelectorAll('[data-lop]').forEach(c=>c.setAttribute('aria-pressed','false')));
     el.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();
       const n=name(),k=el.querySelector('#lg-key').value.trim(),err=el.querySelector('#lg-err');
       if(!n){err.textContent='Indiquez votre nom : il est enregistré avec chaque intervention.';return}
-      if(!k){err.textContent='Saisissez la clé d’accès, ou découvrez l’app en mode démo.';return}
+      if(!k){err.textContent='Saisissez la clé d’accès de l’appareil.';return}
       const btn=el.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Connexion…';err.textContent='';
       const prev=CFG;CFG={proxy:CFG.proxy||DEF_PROXY,key:k};
       try{await nfetch('/databases/'+DB.dossiers+'/query','POST',{page_size:1});LS.set('argoslab:cfg',CFG);finish('notion',n)}
@@ -2668,8 +2666,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')menuOutils(false)});
 (async function init(){
   const q=new URLSearchParams(location.search),obj=q.get('objet'),dos=q.get('dossier');
   let inside=false;try{inside=sessionStorage.getItem('argoslab:in')==='1'}catch(e){}
-  if(!inside||!LS.get('argoslab:op',''))await showLogin();
-  else S.mode=CFG.key&&LS.get('argoslab:mode','')!=='demo'?'notion':'demo';
+  // Accès réservé aux appareils munis d'une clé : plus de mode démo (une ancienne session démo renvoie à la page d'accès)
+  if(!inside||!LS.get('argoslab:op','')||!CFG.key||LS.get('argoslab:mode','')==='demo')await showLogin();
+  else S.mode='notion';
   await loadHome();
   navPop=true;try{if(obj)await openObj(obj);else if(q.get('produits'))await openProduits();else if(q.get('mediation'))await openMed();else if(dos)await openDossier(dos)}finally{navPop=false}
 })();
