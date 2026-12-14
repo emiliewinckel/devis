@@ -823,8 +823,14 @@ function pageToLot(page) {
     prochaine: pt(page, 'Prochaine action'), echeance: pd(page, 'Échéance')
   };
 }
+// Ordre des relevés : date, puis n° de bain (le titrage de fin d'un bain avant la mise en place du suivant le même jour),
+// puis mise en place avant titrage, puis ordre de saisie. L'heure de création renvoyée par Notion est arrondie à la minute :
+// deux saisies faites dans la même minute ne peuvent pas être départagées par elle.
 function trierRecs(arr) {
-  arr.sort(function(a, b) { return (a.date || '').localeCompare(b.date || '') || (a.created || '').localeCompare(b.created || ''); });
+  arr.sort(function(a, b) {
+    return (a.date || '').localeCompare(b.date || '') || (cyN(a) - cyN(b)) ||
+      ((a.evt === 'debut' ? 0 : 1) - (b.evt === 'debut' ? 0 : 1)) || (a.created || '').localeCompare(b.created || '');
+  });
 }
 function loadLotsFromNotion() {
   A.chargeOk = false;
