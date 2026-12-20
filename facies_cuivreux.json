@@ -367,7 +367,7 @@
     },
     {
      "k": "pulv",
-     "t": "L'objet présente-t-il des zones fines pulvérulentes ou fissurées ?"
+     "t": "L'objet est-il fissuré ou présente-t-il des zones fines pulvérulentes ?"
     },
     {
      "k": "rom",
@@ -376,10 +376,6 @@
     {
      "k": "romech",
      "t": "Des ROM non échantillonnés sont-ils présents ?"
-    },
-    {
-     "k": "creux",
-     "t": "L'objet présente-t-il une douille ou une cavité (rétention de solution, rinçage incomplet) ?"
     }
    ],
    "renvois": [
@@ -526,21 +522,21 @@
         "cl": "non"
        },
        "s": "na",
-       "why": "Inutile sans foyer de corrosion active avéré : pas de bain ni de compresse."
+       "why": "Inutile sans foyer de corrosion active avéré : ni bain ni compresse."
+      },
+      {
+       "when": {
+        "pulv": "oui"
+       },
+       "s": "cond",
+       "why": "Objet fissuré ou pulvérulent : immersion contre-indiquée (risque d'ouverture des fissures et de perte de fragments) ; compresses localisées sur les foyers uniquement."
       },
       {
        "when": {
         "cl": "nsp"
        },
        "s": "cond",
-       "why": "Établir d'abord si des foyers actifs existent (test en chambre humide si l'état le permet)."
-      },
-      {
-       "when": {
-        "creux": "oui"
-       },
-       "s": "cond",
-       "why": "Douille ou cavité : immersion contre-indiquée (rétention de la solution, rinçage incomplet) ; compresses localisées sur les foyers uniquement."
+       "why": "Établir d'abord si des foyers actifs existent (test en chambre humide seulement si l'état mécanique le permet)."
       },
       {
        "when": {
@@ -555,13 +551,6 @@
        },
        "s": "no",
        "why": "Immersion contre-indiquée sans noyau métallique (risque d'effondrement) : compresses locales si besoin."
-      },
-      {
-       "when": {
-        "pulv": "oui"
-       },
-       "s": "cond",
-       "why": "Immersion proscrite : utiliser des compresses localisées sur les zones épaisses uniquement (valider sur pilotes)."
       }
      ],
      "default": [
@@ -696,11 +685,7 @@
     },
     {
      "k": "pulv",
-     "t": "L'objet présente-t-il des zones fines pulvérulentes ou fissurées ?"
-    },
-    {
-     "k": "creux",
-     "t": "L'objet présente-t-il une douille ou une cavité (rétention de solution, rinçage incomplet) ?"
+     "t": "L'objet est-il fissuré ou présente-t-il des zones fines pulvérulentes ?"
     }
    ],
    "renvois": [
@@ -794,10 +779,10 @@
      "rules": [
       {
        "when": {
-        "creux": "oui"
+        "pulv": "oui"
        },
        "s": "cond",
-       "why": "Douille ou cavité : immersion contre-indiquée (rétention de la solution, rinçage incomplet) ; compresses localisées sur les foyers uniquement."
+       "why": "Objet fissuré ou pulvérulent : immersion contre-indiquée (risque d'ouverture des fissures et de perte de fragments) ; compresses localisées sur les foyers uniquement."
       },
       {
        "when": {
@@ -805,13 +790,6 @@
        },
        "s": "cond",
        "why": "Après documentation complète des ROM ; sinon compresses localisées hors ROM."
-      },
-      {
-       "when": {
-        "pulv": "oui"
-       },
-       "s": "cond",
-       "why": "Immersion proscrite : appliquer exclusivement en compresses localisées (et tester sur pièces pilotes)."
       },
       {
        "when": {
@@ -833,16 +811,17 @@
      "ref": "Littérature de référence [à compléter].",
      "rep": "Inhibition localisée des foyers actifs par solution de benzotriazole (BTA, ou synergie BTA 0,1 M + AMT 0,01 M) suivie d'un rinçage à l'eau déminéralisée.",
      "need": [
-      "prel",
-      "radio"
+      "radio",
+      "loupe",
+      "prel"
      ],
      "rules": [
       {
        "when": {
-        "creux": "oui"
+        "pulv": "oui"
        },
        "s": "cond",
-       "why": "Douille ou cavité : ni immersion ni imprégnation sous vide ; application locale uniquement, rinçage contrôlé."
+       "why": "Objet fissuré ou pulvérulent : ni immersion ni imprégnation sous vide ; application locale uniquement."
       },
       {
        "when": {
