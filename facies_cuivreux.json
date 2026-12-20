@@ -1,6 +1,6 @@
 {
  "materiau": "Alliages cuivreux",
- "version": "v3.0 - 2026-12-20",
+ "version": "v3.1 - 2026-12-20",
  "note": "Contenu de travail. Les mentions [à vérifier] restent à contrôler dans la littérature avant diffusion. Une valeur de réponse absente vaut « nsp ». Dans « when », une valeur précédée de ! signifie « tout sauf ».",
  "verrous": [
   [
@@ -376,6 +376,10 @@
     {
      "k": "romech",
      "t": "Des ROM non échantillonnés sont-ils présents ?"
+    },
+    {
+     "k": "creux",
+     "t": "L'objet présente-t-il une douille ou une cavité (rétention de solution, rinçage incomplet) ?"
     }
    ],
    "renvois": [
@@ -511,11 +515,33 @@
      "ref": "Gravgaard, van Lanschot 2012 ; Tréhu, Sully 2022 ; protocole interne Éveha.",
      "rep": "Stabilisation chimique par application localisée de compresses de L-cystéine (ou immersion après validation sur pièces pilotes pour les pièces à noyau épais sans ROM).",
      "need": [
-      "prel",
+      "test",
+      "radio",
       "loupe",
-      "radio"
+      "prel"
      ],
      "rules": [
+      {
+       "when": {
+        "cl": "non"
+       },
+       "s": "na",
+       "why": "Inutile sans foyer de corrosion active avéré : pas de bain ni de compresse."
+      },
+      {
+       "when": {
+        "cl": "nsp"
+       },
+       "s": "cond",
+       "why": "Établir d'abord si des foyers actifs existent (test en chambre humide si l'état le permet)."
+      },
+      {
+       "when": {
+        "creux": "oui"
+       },
+       "s": "cond",
+       "why": "Douille ou cavité : immersion contre-indiquée (rétention de la solution, rinçage incomplet) ; compresses localisées sur les foyers uniquement."
+      },
       {
        "when": {
         "rom": "oui"
@@ -671,6 +697,10 @@
     {
      "k": "pulv",
      "t": "L'objet présente-t-il des zones fines pulvérulentes ou fissurées ?"
+    },
+    {
+     "k": "creux",
+     "t": "L'objet présente-t-il une douille ou une cavité (rétention de solution, rinçage incomplet) ?"
     }
    ],
    "renvois": [
@@ -756,12 +786,19 @@
      "ref": "Gravgaard, van Lanschot 2012 ; Tréhu, Sully 2022 ; protocole interne Éveha.",
      "rep": "La corrosion a été stabilisée par immersion dans une solution de L-cystéine, suivie d'un rinçage à l'eau déminéralisée.",
      "need": [
-      "prel",
-      "loupe",
       "radio",
+      "loupe",
+      "prel",
       "test"
      ],
      "rules": [
+      {
+       "when": {
+        "creux": "oui"
+       },
+       "s": "cond",
+       "why": "Douille ou cavité : immersion contre-indiquée (rétention de la solution, rinçage incomplet) ; compresses localisées sur les foyers uniquement."
+      },
       {
        "when": {
         "rom": "oui"
@@ -796,9 +833,17 @@
      "ref": "Littérature de référence [à compléter].",
      "rep": "Inhibition localisée des foyers actifs par solution de benzotriazole (BTA, ou synergie BTA 0,1 M + AMT 0,01 M) suivie d'un rinçage à l'eau déminéralisée.",
      "need": [
-      "prel"
+      "prel",
+      "radio"
      ],
      "rules": [
+      {
+       "when": {
+        "creux": "oui"
+       },
+       "s": "cond",
+       "why": "Douille ou cavité : ni immersion ni imprégnation sous vide ; application locale uniquement, rinçage contrôlé."
+      },
       {
        "when": {
         "b72": "oui"
