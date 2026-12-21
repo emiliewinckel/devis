@@ -1,0 +1,1494 @@
+{
+ "materiau": "Alliages cuivreux",
+ "version": "v3.1 - 2026-12-20",
+ "note": "Contenu de travail. Les mentions [à vérifier] restent à contrôler dans la littérature avant diffusion. Une valeur de réponse absente vaut « nsp ». Dans « when », une valeur précédée de ! signifie « tout sauf ».",
+ "verrous": [
+  [
+   "photo",
+   "Photos avant"
+  ],
+  [
+   "radio",
+   "Radiographie"
+  ],
+  [
+   "loupe",
+   "Examen sous loupe"
+  ],
+  [
+   "prel",
+   "Prélèvements"
+  ],
+  [
+   "test",
+   "Test corrosion active"
+  ]
+ ],
+ "nuancier": [
+  {
+   "c": "Cu·01",
+   "n": "Cuprite",
+   "f": "Cu₂O",
+   "col": "#A6321E",
+   "marqueur": "Couche interne rouge-brun au contact du métal : repère de la LSO (Robbiola I et II).",
+   "traitement": "Dégagement mécanique doux en conservant la LSO."
+  },
+  {
+   "c": "Cu·02",
+   "n": "Ténorite",
+   "f": "CuO",
+   "col": "#1A1A1A",
+   "marqueur": "Hautes températures (> 300 °C) : crémation, incendie, cuisson ou patine artificielle noire.",
+   "traitement": "Conservation prioritaire ; dégagement mécanique localisé seulement si décor masqué."
+  },
+  {
+   "c": "Cu·03",
+   "n": "Nantokite",
+   "f": "CuCl",
+   "col": "#DCD6C4",
+   "marqueur": "À l'interface métal/corrosion (cireux gris-blanc). Amorce de la maladie du bronze.",
+   "traitement": "Excavation + Ag₂O (si ponctuel/noyau sain) ou compresses L-cystéine / BTA + HR < 35 %.",
+   "actif": true
+  },
+  {
+   "c": "Cu·04",
+   "n": "Atacamite / Paratacamite / Clinoatacamite",
+   "f": "Cu₂Cl(OH)₃",
+   "col": "#7FBF6A",
+   "marqueur": "Hydrolyse de la nantokite à l'air (HR > 42 %). Poudre vert clair en pustules et cratères.",
+   "traitement": "Dégagement des cratères + inhibition (L-cystéine / Ag₂O / BTA) + HR < 35 %.",
+   "actif": true
+  },
+  {
+   "c": "Cu·05",
+   "n": "Malachite / Azurite",
+   "f": "Cu₂CO₃(OH)₂ / Cu₃(CO₃)₂(OH)₂",
+   "col": "#2E7D4F",
+   "marqueur": "Sols carbonatés aérés ; patine externe verte/bleue. Sur billon, peut masquer de l'argent.",
+   "traitement": "Nettoyage mécanique ; hexamétaphosphate de sodium (5-10 %) uniquement sur croûtes calcaires cohérentes, rinçage strict (proscrit si ROM)."
+  },
+  {
+   "c": "Cu·06",
+   "n": "Sulfures cuivreux",
+   "f": "Cu₂S, CuS, Cu₁.₉₃S",
+   "col": "#2E2A34",
+   "marqueur": "Milieux anoxiques, marécages, puits, épaves au contact de matière organique soufrée.",
+   "traitement": "Dégagement mécanique doux."
+  },
+  {
+   "c": "Cu·07",
+   "n": "Chalcopyrite",
+   "f": "CuFeS₂",
+   "col": "#6B5230",
+   "marqueur": "Précipitation lacustre/marine à l'interface entre un objet en fer et un objet en cuivre (composite).",
+   "traitement": "Dégagement mécanique ; basculer vers un arbitrage d'interface (composite)."
+  },
+  {
+   "c": "Cu·08",
+   "n": "Brochantite / Antlérite",
+   "f": "Cu₄SO₄(OH)₆ / Cu₃SO₄(OH)₄",
+   "col": "#3F8F5C",
+   "marqueur": "Exposition atmosphérique au SO₂ (statuaire extérieure, air urbain).",
+   "traitement": "Dégagement mécanique, puis cire microcristalline si exposition."
+  },
+  {
+   "c": "Cu·09",
+   "n": "Chrysocolle",
+   "f": "CuSiO₃·nH₂O",
+   "col": "#3E8C88",
+   "marqueur": "Altération dans des sols sablonneux ou argileux riches en silicates.",
+   "traitement": "Dégagement mécanique doux."
+  },
+  {
+   "c": "Cu·10",
+   "n": "Chalconatronite",
+   "f": "Na₂Cu(CO₃)₂·3H₂O",
+   "col": "#5AA0A0",
+   "marqueur": "Efflorescence bleu-vert post-traitement (bains de sesquicarbonate) ou pollution sodique.",
+   "traitement": "Documenter, éliminer mécaniquement ou rincer si compatible, réviser le stockage.",
+   "indic": true
+  },
+  {
+   "c": "Cu·11",
+   "n": "Cassitérite / Oxydes d'étain",
+   "f": "SnO₂ / SnO₂·nH₂O",
+   "col": "#C9C2AE",
+   "marqueur": "Phase passivante interne fondamentale du faciès Robbiola I sur bronzes Cu-Sn (porte la LSO).",
+   "traitement": "Préserver impérativement (ne jamais immerger en milieu fortement alcalin)."
+  }
+ ],
+ "fiches": [
+  {
+   "id": "robbiola-1",
+   "court": "Robbiola I",
+   "titre": "Robbiola type I, surface « noble »",
+   "resume": "Patine continue, lisse et adhérente ; forme et détails lisibles. Couche interne enrichie en étain, couche externe de composés cuivriques. La LSO se situe à l'interface entre les deux couches.",
+   "cartes": [
+    "Cu·01",
+    "Cu·05",
+    "Cu·11"
+   ],
+   "questions": [
+    {
+     "k": "pust",
+     "t": "La patine est-elle interrompue par des pustules ou des cratères ?"
+    },
+    {
+     "k": "concr",
+     "t": "Des concrétions ou des produits externes masquent-ils la LSO ?"
+    },
+    {
+     "k": "coul",
+     "t": "La couleur de la patine est-elle une information à préserver ?"
+    },
+    {
+     "k": "rev",
+     "t": "Des revêtements antiques (étamage, dorure, argenture) sont-ils présents ?"
+    },
+    {
+     "k": "rom",
+     "t": "Des ROM non échantillonnés sont-ils présents ?"
+    }
+   ],
+   "renvois": [
+    {
+     "when": {
+      "pust": "oui"
+     },
+     "txt": "Corrosion localisée : appliquer aussi la fiche <b>Maladie du bronze</b>."
+    }
+   ],
+   "options": [
+    {
+     "id": "meca",
+     "t": "Nettoyage mécanique léger jusqu'à la LSO",
+     "d": "Scalpel, bâtonnet de bois, sous loupe ; retrait des concrétions et produits externes non adhérents, patine conservée.",
+     "ref": "Robbiola et al. 1998 ; Constantinides et al. 2002 (via synthèse « 00 - recap ALL CU »).",
+     "rep": "Dégagement mécanique léger sous loupe binoculaire (scalpel, aiguille, pinceau souple) des dépôts sédimentaires jusqu'à la limite de la surface originelle portée par la patine.",
+     "need": [
+      "loupe",
+      "radio"
+     ],
+     "rules": [
+      {
+       "when": {
+        "pust": "oui"
+       },
+       "s": "cond",
+       "why": "Traiter d'abord les foyers actifs (fiche Maladie du bronze)."
+      },
+      {
+       "when": {
+        "rev": "oui"
+       },
+       "s": "cond",
+       "why": "Dégagement strictement mécanique au scalpel sous loupe ; préserver le placage."
+      }
+     ],
+     "default": [
+      "ok",
+      "Compatible : la patine (oxyde d'étain SnO₂) porte la surface originelle."
+     ],
+     "rejet": "Un dégagement mécanique n'a pas été engagé en l'absence de dépôts masquant la lecture ou en présence de fragilités locales.",
+     "param": "Vérifier l'absence de revêtement antique (étamage, dorure) ; aucun abrasif mécanique."
+    },
+    {
+     "id": "cys",
+     "t": "Stabilisation à la L-cystéine",
+     "d": "Protocole du labo, alternative non toxique au BTA ; rinçage à l'eau déminéralisée.",
+     "ref": "Gravgaard, van Lanschot 2012 ; Tréhu, Sully 2022 ; protocole interne Éveha.",
+     "rep": "Stabilisation localisée par compresses de L-cystéine sur les foyers ponctuels de corrosion active (après validation sur pièces pilotes).",
+     "need": [
+      "prel",
+      "test"
+     ],
+     "rules": [
+      {
+       "when": {
+        "pust": "oui"
+       },
+       "s": "cond",
+       "why": "Chlorures suspectés : préférer les compresses localisées sur foyers ; valider sur pièces pilotes si lot."
+      }
+     ],
+     "default": [
+      "na",
+      "Inutile sur un faciès Robbiola I sain sans foyers actifs avérés."
+     ],
+     "rejet": "La stabilisation à la L-cystéine a été écartée, le faciès Robbiola I ne présentant aucun foyer actif avéré.",
+     "param": "Préférer compresses localisées sur foyers ; rinçage soigneux et séchage complet."
+    },
+    {
+     "id": "b72",
+     "t": "Protection Paraloid B72 à 3 % dans l'acétone",
+     "d": "Vernis réversible, appliqué après stabilisation et séchage.",
+     "ref": "Préréglage « Alliage cuivreux » des rapports ARGOS CR.",
+     "rep": "Application d'une couche de protection réversible en résine acrylique Paraloïd® B72 (3 % p/v dans l'acétone) après séchage complet.",
+     "need": [
+      "loupe",
+      "prel"
+     ],
+     "rules": [
+      {
+       "when": {
+        "rom": "oui"
+       },
+       "s": "no",
+       "why": "Ne pas vernir avant documentation et prélèvement complet des ROM."
+      }
+     ],
+     "default": [
+      "cond",
+      "Sous condition (exposition/manipulation fréquente, séchage complet préalable). En réserve (< 35 % HR), préférer l'absence de vernis."
+     ],
+     "rejet": "L'application d'un vernis filmogène a été écartée afin de préserver l'aspect mat originel et la faisabilité d'analyses ultérieures, l'objet étant stocké en atmosphère sèche contrôlée.",
+     "param": "Uniquement si manipulation/exposition prévue et après prélèvement complet des ROM."
+    },
+    {
+     "id": "aucun",
+     "t": "Conditionnement seul, sans intervention curative",
+     "d": "Pour un objet stable et lisible.",
+     "ref": "Doctrine du labo : intervention minimale.",
+     "rep": "Mise en conservation préventive en boîte hermétique inerte (PP/PE) sur calage en mousse Plastazote® avec gel de silice (HR < 35 %).",
+     "need": [],
+     "rules": [
+      {
+       "when": {
+        "pust": "oui"
+       },
+       "s": "no",
+       "why": "Corrosion active suspectée : une stabilisation localisée et un contrôle climatique sont nécessaires."
+      },
+      {
+       "when": {
+        "concr": "oui"
+       },
+       "s": "cond",
+       "why": "Les concrétions gênent la lecture : un nettoyage d'étude est probablement attendu."
+      }
+     ],
+     "default": [
+      "ok",
+      "Possible si l'objet est stable et lisible (stockage sec < 35 % HR)."
+     ],
+     "rejet": "Le seul conditionnement a été jugé insuffisant en raison de foyers actifs ou de concrétions masquant la LSO.",
+     "param": "Contrôle périodique de la carte indicatrice d'humidité."
+    },
+    {
+     "id": "sabl",
+     "t": "Micro-sablage ou micro-tour sur la patine",
+     "d": "Abrasion mécanique de la surface.",
+     "ref": "À documenter.",
+     "rep": "Nettoyage par micro-sablage.",
+     "need": [],
+     "rules": [],
+     "default": [
+      "no",
+      "Abrasion irréversible de la LSO portée par la patine et des éventuels revêtements."
+     ],
+     "rejet": "Le micro-sablage et le micro-tour ont été proscrits pour éviter toute abrasion irréversible de la patine fine porteuse de la LSO.",
+     "param": "Contre-indication absolue sur Robbiola I."
+    },
+    {
+     "id": "chim",
+     "t": "Nettoyage chimique (complexants, acides)",
+     "d": "Dissolution des produits de corrosion.",
+     "ref": "À documenter.",
+     "rep": "Nettoyage chimique.",
+     "need": [],
+     "rules": [],
+     "default": [
+      "no",
+      "Dissolution de la patine et destruction de la LSO."
+     ],
+     "rejet": "Le nettoyage chimique (complexants, acides) a été écarté en raison du risque de dissolution de la patine et de perte de la LSO.",
+     "param": "Contre-indication absolue sur Robbiola I."
+    },
+    {
+     "id": "sesq",
+     "t": "Bains de sesquicarbonate de sodium",
+     "d": "Traitement long en bain alcalin.",
+     "ref": "À documenter.",
+     "rep": "Traitement par bains de sesquicarbonate de sodium.",
+     "need": [],
+     "rules": [
+      {
+       "when": {
+        "coul": "oui"
+       },
+       "s": "no",
+       "why": "Modification irréversible de la couleur (chalconatronite bleu-vert, CuO noir)."
+      }
+     ],
+     "default": [
+      "no",
+      "Lixiviation sélective du cuivre et modification de la stratigraphie."
+     ],
+     "rejet": "Les bains de sesquicarbonate de sodium ont été écartés en raison du risque de lixiviation du cuivre, de formation de chalconatronite bleu-vert et de noircissement (CuO) de la patine.",
+     "param": "Contre-indication absolue."
+    }
+   ],
+   "mecanisme": {
+    "txt": [
+     "Corrosion par décuprification sélective sur bronzes Cu-Sn : le cuivre s'oxyde et migre vers l'extérieur, tandis que l'étain s'oxyde sur place en SnO₂ hydraté très peu soluble. Cette couche interne conserve le volume d'origine et porte la LSO. Les ions Cu²⁺ reprécipitent à l'extérieur selon le milieu (carbonates, parfois phosphates), freinant les échanges jusqu'à un état quasi stable."
+    ],
+    "eq": [
+     "Cu → Cu²⁺ + 2 e⁻ : dissolution sélective du cuivre",
+     "Sn + 2 H₂O → SnO₂ + 4 H⁺ + 4 e⁻ : oxydation sur place",
+     "O₂ + 2 H₂O + 4 e⁻ → 4 OH⁻",
+     "2 Cu²⁺ + CO₃²⁻ + 2 OH⁻ → Cu₂CO₃(OH)₂"
+    ],
+    "ref": "Robbiola, Blengino, Fiaud 1998 ; Scott 2002 ; Manti, Watkinson 2022."
+   }
+  },
+  {
+   "id": "robbiola-2",
+   "court": "Robbiola II",
+   "titre": "Robbiola type II, surface « grossière »",
+   "resume": "Surface irrégulière et épaisse, cuprite développée, chlorures fréquents à l'interface métal. La limite de la surface originelle (LSO) se situe le plus souvent dans la cuprite.",
+   "cartes": [
+    "Cu·01",
+    "Cu·03",
+    "Cu·04",
+    "Cu·05"
+   ],
+   "questions": [
+    {
+     "k": "lso",
+     "t": "La LSO est-elle lisible et continue sur une fenêtre test ?"
+    },
+    {
+     "k": "cl",
+     "t": "Des chlorures actifs sont-ils présents (nantokite, pustules) ?"
+    },
+    {
+     "k": "noyau",
+     "t": "Reste-t-il un noyau métallique épais et non fissuré à la radiographie ?"
+    },
+    {
+     "k": "pulv",
+     "t": "L'objet est-il fissuré ou présente-t-il des zones fines pulvérulentes ?"
+    },
+    {
+     "k": "rom",
+     "t": "Des ROM, des décors ou des revêtements antiques sont-ils pris dans la corrosion ?"
+    },
+    {
+     "k": "romech",
+     "t": "Des ROM non échantillonnés sont-ils présents ?"
+    }
+   ],
+   "renvois": [
+    {
+     "when": {
+      "cl": "oui"
+     },
+     "txt": "Chlorures actifs : appliquer aussi la fiche <b>Maladie du bronze</b>."
+    },
+    {
+     "when": {
+      "noyau": "non"
+     },
+     "txt": "Pas de noyau : appliquer aussi la fiche <b>Objet sans noyau</b>."
+    },
+    {
+     "when": {
+      "rom": "oui"
+     },
+     "txt": "ROM : appliquer la fiche <b>ROM sur cuivreux</b> avant tout traitement."
+    }
+   ],
+   "options": [
+    {
+     "id": "meca",
+     "t": "Dégagement mécanique jusqu'à la LSO dans la cuprite",
+     "d": "Scalpel sous loupe ; micro-tour à faible vitesse sur les produits externes durs [à vérifier].",
+     "ref": "Robbiola et al. 1998 ; Constantinides et al. 2002 (via synthèse « 00 - recap ALL CU »).",
+     "rep": "Dégagement mécanique sélectif sous loupe binoculaire (scalpel, aiguille) des strates externes jusqu'à la LSO localisée dans la couche de cuprite.",
+     "need": [
+      "radio",
+      "loupe"
+     ],
+     "rules": [
+      {
+       "when": {
+        "lso": "non"
+       },
+       "s": "no",
+       "why": "LSO illisible ou discontinue : risque élevé de dépasser la surface originelle."
+      },
+      {
+       "when": {
+        "lso": "nsp"
+       },
+       "s": "cond",
+       "why": "Ouvrir d'abord une fenêtre test sous loupe pour localiser la LSO."
+      },
+      {
+       "when": {
+        "rom": "oui"
+       },
+       "s": "cond",
+       "why": "Hors des zones à ROM, décors ou placages repérés à la radio et sous loupe."
+      }
+     ],
+     "default": [
+      "ok",
+      "LSO lisible : dégagement mécanique possible jusqu'à elle (scalpel/aiguille sous loupe)."
+     ],
+     "rejet": "Le dégagement jusqu'à la LSO a été écarté en raison de son caractère discontinu ou illisible sur fenêtre test, présentant un risque de dépassement.",
+     "param": "Fenêtre test obligatoire sous loupe ; épargner ROM, décors et placages."
+    },
+    {
+     "id": "stop",
+     "t": "Dégagement arrêté au-dessus de la LSO",
+     "d": "Nettoyage d'étude partiel, documenté ; la stratigraphie reste en place.",
+     "ref": "Doctrine du labo : compromis documenté.",
+     "rep": "Dégagement mécanique modéré arrêté volontairement au-dessus de la LSO afin de préserver la cohésion de la gangue et la lecture morphologique.",
+     "need": [
+      "loupe"
+     ],
+     "rules": [
+      {
+       "when": {
+        "lso": "non"
+       },
+       "s": "ok",
+       "why": "Option adaptée : la LSO n'est pas lisible ou la gangue maintient l'objet."
+      }
+     ],
+     "default": [
+      "ok",
+      "Toujours possible, à privilégier si le doute persiste ou si les bords sont pulvérulents."
+     ],
+     "rejet": "Un dégagement plus poussé a pu être engagé, la LSO s'étant révélée continue et mécaniquement cohérente sur fenêtre test.",
+     "param": "Option de sécurité à privilégier sur les bords amincis ou pulvérulents."
+    },
+    {
+     "id": "ag",
+     "t": "Excavation des foyers de nantokite + oxyde d'argent",
+     "d": "Foyers ponctuels : excavation mécanique puis pâte d'oxyde d'argent localisée [à vérifier : formulation].",
+     "ref": "MacLeod 1987 ; voir fiche Maladie du bronze.",
+     "rep": "Excavation mécanique sous loupe des cratères de corrosion active suivie d'une conversion in situ de la nantokite par pâte d'oxyde d'argent (Ag₂O) à l'alcool et séjour en chambre humide (~24 h).",
+     "need": [
+      "test",
+      "radio"
+     ],
+     "rules": [
+      {
+       "when": {
+        "cl": "non"
+       },
+       "s": "na",
+       "why": "Sans objet : pas de chlorures actifs identifiés."
+      },
+      {
+       "when": {
+        "cl": "nsp"
+       },
+       "s": "cond",
+       "why": "Réaliser d'abord le test en chambre humide (sauf si objet très fissuré/sans noyau)."
+      },
+      {
+       "when": {
+        "noyau": "non"
+       },
+       "s": "no",
+       "why": "Zone sans noyau métallique : ne pas creuser ni exposer à la chambre humide ; consolider."
+      }
+     ],
+     "default": [
+      "ok",
+      "Chlorures présents sur zone à noyau métallique : traiter localement (fiche Maladie du bronze)."
+     ],
+     "rejet": "Le traitement à l'oxyde d'argent a été écarté (absence de foyers actifs ponctuels, ou fragilité mécanique interdisant le passage en chambre humide).",
+     "param": "Proscrit sur zones sans noyau métallique ou très fissurées."
+    },
+    {
+     "id": "cys",
+     "t": "Stabilisation à la L-cystéine (immersion vs compresses)",
+     "d": "Protocole du labo, alternative non toxique au BTA ; rinçage à l'eau déminéralisée.",
+     "ref": "Gravgaard, van Lanschot 2012 ; Tréhu, Sully 2022 ; protocole interne Éveha.",
+     "rep": "Stabilisation chimique par application localisée de compresses de L-cystéine (ou immersion après validation sur pièces pilotes pour les pièces à noyau épais sans ROM).",
+     "need": [
+      "test",
+      "radio",
+      "loupe",
+      "prel"
+     ],
+     "rules": [
+      {
+       "when": {
+        "cl": "non"
+       },
+       "s": "na",
+       "why": "Inutile sans foyer de corrosion active avéré : ni bain ni compresse."
+      },
+      {
+       "when": {
+        "pulv": "oui"
+       },
+       "s": "cond",
+       "why": "Objet fissuré ou pulvérulent : immersion contre-indiquée (risque d'ouverture des fissures et de perte de fragments) ; compresses localisées sur les foyers uniquement."
+      },
+      {
+       "when": {
+        "cl": "nsp"
+       },
+       "s": "cond",
+       "why": "Établir d'abord si des foyers actifs existent (test en chambre humide seulement si l'état mécanique le permet)."
+      },
+      {
+       "when": {
+        "rom": "oui"
+       },
+       "s": "cond",
+       "why": "Uniquement après documentation complète des ROM ; sinon compresses localisées hors ROM."
+      },
+      {
+       "when": {
+        "noyau": "non"
+       },
+       "s": "no",
+       "why": "Immersion contre-indiquée sans noyau métallique (risque d'effondrement) : compresses locales si besoin."
+      }
+     ],
+     "default": [
+      "cond",
+      "Privilégier les compresses localisées ; immersion possible après validation sur pièces pilotes."
+     ],
+     "rejet": "L'immersion en L-cystéine a été écartée en raison de l'absence de noyau métallique continu, de fissures profondes ou de la présence de ROM.",
+     "param": "Tests pilotes obligatoires sur lots ; compresses locales si zones pulvérulentes."
+    },
+    {
+     "id": "b72",
+     "t": "Protection Paraloid B72 à 3 % dans l'acétone",
+     "d": "Vernis réversible, appliqué après stabilisation et séchage.",
+     "ref": "Préréglage « Alliage cuivreux » des rapports ARGOS CR.",
+     "rep": "Un vernis de protection réversible (Paraloid B72 à 3 % dans l'acétone) a été appliqué.",
+     "need": [
+      "loupe",
+      "prel"
+     ],
+     "rules": [
+      {
+       "when": {
+        "romech": "oui"
+       },
+       "s": "no",
+       "why": "Ne pas vernir avant documentation et prélèvement complet des ROM."
+      }
+     ],
+     "default": [
+      "cond",
+      "Sous condition (objet sec à cœur, manipulation/exposition requise). Sur zone poreuse, utiliser un mélange acétone-éthanol, à évaporation plus lente."
+     ]
+    },
+    {
+     "id": "sabl",
+     "t": "Micro-sablage des produits externes",
+     "d": "Réservé aux concrétions dures, hors LSO [à vérifier].",
+     "ref": "Synthèse ROM du projet : proscription sur les zones à restes.",
+     "rep": "Micro-sablage ponctuel à très basse pression (poudre végétale ou alumine fine) limité aux concrétions externes dures, arrêté au-dessus de la cuprite porteuse de la LSO.",
+     "need": [
+      "radio",
+      "loupe"
+     ],
+     "rules": [
+      {
+       "when": {
+        "rom": "oui"
+       },
+       "s": "no",
+       "why": "Proscrit sur les zones à ROM, décors ou revêtements antiques (étamage, dorure)."
+      },
+      {
+       "when": {
+        "lso": "!oui"
+       },
+       "s": "no",
+       "why": "LSO non localisée : risque majeur d'abrasion de la surface originelle."
+      },
+      {
+       "when": {
+        "noyau": "non"
+       },
+       "s": "no",
+       "why": "Noyau insuffisant ou fissuré : risque de fracture ou perforation sous le jet."
+      }
+     ],
+     "default": [
+      "cond",
+      "Produits externes durs uniquement, basse pression, poudre végétale ou alumine fine (pas de microbilles de verre sur les alliages cuivreux)."
+     ],
+     "rejet": "Le micro-sablage a été écarté en raison de la présence de ROM/décors, d'une LSO non localisée ou d'un noyau métallique insuffisant/fissuré à la radiographie.",
+     "param": "Pas de microbilles de verre sur les alliages cuivreux (matage, écrouissage) ; règle propre à cette grille."
+    },
+    {
+     "id": "sesq",
+     "t": "Bains de sesquicarbonate de sodium",
+     "d": "Traitement long ; transforme la cuprite et modifie la couleur [à vérifier : chalconatrite].",
+     "ref": "À documenter.",
+     "rep": "Traitement par bains de sesquicarbonate de sodium.",
+     "need": [],
+     "rules": [],
+     "default": [
+      "no",
+      "Lixiviation sélective du cuivre (fragilisation), formation de chalconatronite, noircissement et durée excessive."
+     ]
+    }
+   ],
+   "mecanisme": {
+    "txt": [
+     "Attaque localisée sévère (milieu agressif, hétérogénéités) empêchant la formation d'une couche continue d'oxyde d'étain. Les ions Cl⁻ du sol migrent vers l'interface métal pour compenser les charges, formant de la nantokite (CuCl) sous une couche épaisse et parfois fracturée de cuprite (Cu₂O). La LSO se situe dans la cuprite mais peut être déplacée ou détruite."
+    ],
+    "eq": [
+     "Cu + Cl⁻ → CuCl + e⁻ : formation de nantokite",
+     "2 CuCl + H₂O → Cu₂O + 2 H⁺ + 2 Cl⁻ : hydrolyse et acidification locale"
+    ],
+    "ref": "Robbiola, Blengino, Fiaud 1998 ; Bertholon 2000 ; Oudbashi et al. 2024."
+   }
+  },
+  {
+   "id": "maladie-bronze",
+   "court": "Maladie du bronze",
+   "titre": "Maladie du bronze (nantokite, atacamite)",
+   "resume": "Pustules ou cratères de produit vert pâle pulvérulent, parfois sur une matière grise cireuse à l'interface métal. Cycle auto-entretenu tant que l'humidité le permet : urgence de traitement.",
+   "cartes": [
+    "Cu·03",
+    "Cu·04"
+   ],
+   "questions": [
+    {
+     "k": "actif",
+     "t": "Le test de corrosion active est-il positif ?"
+    },
+    {
+     "k": "ponct",
+     "t": "Les foyers sont-ils ponctuels (et non généralisés) ?"
+    },
+    {
+     "k": "frag",
+     "t": "L'objet est-il sans noyau, très fissuré ou à ROM non documentés ?"
+    },
+    {
+     "k": "b72",
+     "t": "L'objet a-t-il été pré-consolidé au Paraloïd B72 ?"
+    },
+    {
+     "k": "rom",
+     "t": "Des ROM sont-ils présents près des foyers ?"
+    },
+    {
+     "k": "delai",
+     "t": "Le traitement peut-il commencer rapidement ?"
+    },
+    {
+     "k": "pulv",
+     "t": "L'objet est-il fissuré ou présente-t-il des zones fines pulvérulentes ?"
+    }
+   ],
+   "renvois": [
+    {
+     "when": {
+      "rom": "oui"
+     },
+     "txt": "ROM : appliquer la fiche <b>ROM sur cuivreux</b> et documenter avant tout traitement."
+    },
+    {
+     "when": {
+      "actif": "nsp"
+     },
+     "txt": "Test à réaliser : exposition en enceinte à HR élevée et observation de nouveaux points verts [à vérifier : HR et durée]."
+    }
+   ],
+   "options": [
+    {
+     "id": "secu",
+     "t": "Mise en sécurité : HR 30-35 % maximum (HR critique : 42 %)",
+     "d": "Conditionnement immédiat en atmosphère sèche en attendant le traitement.",
+     "ref": "Conventions du labo (alliages cuivreux 30-35 % HR max).",
+     "rep": "Mise en sécurité immédiate en enceinte hermétique avec gel de silice déshydraté pour maintenir l'HR sous 30-35 % (HR critique : 42 %) et bloquer l'hydrolyse de CuCl.",
+     "need": [],
+     "rules": [
+      {
+       "when": {
+        "delai": "non"
+       },
+       "s": "ok",
+       "why": "Indispensable : bloque l'hydrolyse de CuCl en attente de traitement."
+      }
+     ],
+     "default": [
+      "ok",
+      "Toujours recommandée dès le constat et obligatoire en stockage post-traitement."
+     ],
+     "param": "Boîtes PP/PE étanches + calage Plastazote® + carte indicatrice d'HR."
+    },
+    {
+     "id": "ag",
+     "t": "Excavation des cratères + pâte d'oxyde d'argent (Ag₂O)",
+     "d": "Excavation mécanique sous loupe puis oxyde d'argent localisé ; scelle les chlorures en chlorure d'argent [à vérifier : formulation et véhicule].",
+     "ref": "MacLeod 1987.",
+     "rep": "Les foyers de corrosion active ont été excavés mécaniquement puis traités localement à l'oxyde d'argent.",
+     "need": [
+      "radio",
+      "loupe",
+      "test"
+     ],
+     "rules": [
+      {
+       "when": {
+        "frag": "oui"
+       },
+       "s": "no",
+       "why": "Contre-indiqué : le passage en chambre humide (~24 h) requis par Ag₂O risque de faire éclater l'objet."
+      },
+      {
+       "when": {
+        "actif": "non"
+       },
+       "s": "cond",
+       "why": "Test négatif : à réserver aux foyers actifs manifestes (un test négatif n'exclut pas CuCl en profondeur)."
+      },
+      {
+       "when": {
+        "ponct": "non"
+       },
+       "s": "cond",
+       "why": "Foyers généralisés : préférer compresses localisées d'inhibiteur (L-cystéine ou BTA aqueux)."
+      }
+     ],
+     "default": [
+      "ok",
+      "Foyers ponctuels sur noyau sain : excaver, appliquer Ag₂O empâté à l'alcool, chambre humide ~24 h."
+     ]
+    },
+    {
+     "id": "cys",
+     "t": "Stabilisation à la L-cystéine",
+     "d": "Protocole du labo, alternative non toxique au BTA.",
+     "ref": "Gravgaard, van Lanschot 2012 ; Tréhu, Sully 2022 ; protocole interne Éveha.",
+     "rep": "La corrosion a été stabilisée par immersion dans une solution de L-cystéine, suivie d'un rinçage à l'eau déminéralisée.",
+     "need": [
+      "radio",
+      "loupe",
+      "prel",
+      "test"
+     ],
+     "rules": [
+      {
+       "when": {
+        "pulv": "oui"
+       },
+       "s": "cond",
+       "why": "Objet fissuré ou pulvérulent : immersion contre-indiquée (risque d'ouverture des fissures et de perte de fragments) ; compresses localisées sur les foyers uniquement."
+      },
+      {
+       "when": {
+        "rom": "oui"
+       },
+       "s": "cond",
+       "why": "Après documentation complète des ROM ; sinon compresses localisées hors ROM."
+      },
+      {
+       "when": {
+        "actif": "nsp"
+       },
+       "s": "cond",
+       "why": "Confirmer d'abord la corrosion active (si l'état mécanique autorise le test)."
+      }
+     ],
+     "default": [
+      "ok",
+      "Compatible (privilégier compresses localisées ; si immersion sur lot, valider sur 2-3 pièces pilotes)."
+     ]
+    },
+    {
+     "id": "bta",
+     "t": "Benzotriazole (BTA) ou synergie BTA + AMT",
+     "d": "Inhibiteur documenté dans la littérature ; toxicité.",
+     "ref": "Littérature de référence [à compléter].",
+     "rep": "Inhibition localisée des foyers actifs par solution de benzotriazole (BTA, ou synergie BTA 0,1 M + AMT 0,01 M) suivie d'un rinçage à l'eau déminéralisée.",
+     "need": [
+      "radio",
+      "loupe",
+      "prel"
+     ],
+     "rules": [
+      {
+       "when": {
+        "pulv": "oui"
+       },
+       "s": "cond",
+       "why": "Objet fissuré ou pulvérulent : ni immersion ni imprégnation sous vide ; application locale uniquement."
+      },
+      {
+       "when": {
+        "b72": "oui"
+       },
+       "s": "cond",
+       "why": "Appliquer le BTA impérativement en solution aqueuse (jamais éthanolique) pour ne pas dissoudre le B72 ; EPI stricts."
+      }
+     ],
+     "default": [
+      "cond",
+      "Référence très documentée (BTA ou BTA 0,1 M + AMT 0,01 M), mais suspecté CMR : réserver si la L-cystéine échoue ou si prescrit."
+     ],
+     "rejet": "Le benzotriazole a été écarté par défaut en raison de sa toxicité (suspecté CMR), au profit d'une alternative moins toxique ou du confinement sec.",
+     "param": "Si pré-consolidation au B72 : utiliser impérativement une solution aqueuse de BTA."
+    },
+    {
+     "id": "sec",
+     "t": "Climat sec seul (< 30-35 % HR), sans traitement",
+     "d": "Compromis pour un objet trop fragile ; contrôle périodique.",
+     "ref": "Doctrine du labo : compromis documenté.",
+     "rep": "L'objet, trop fragile pour un traitement, a été conditionné en atmosphère sèche avec un contrôle périodique.",
+     "need": [],
+     "rules": [],
+     "default": [
+      "cond",
+      "Compromis défendable (notamment sur lots très fragiles) sous réserve de boîtes hermétiques, gel de silice et suivi régulier."
+     ]
+    },
+    {
+     "id": "sesq",
+     "t": "Bains de sesquicarbonate de sodium",
+     "d": "Traitement long ; transformation de la cuprite ; efficacité discutée [à vérifier].",
+     "ref": "À documenter.",
+     "rep": "Traitement par bains de sesquicarbonate de sodium.",
+     "need": [],
+     "rules": [],
+     "default": [
+      "no",
+      "Lixiviation du cuivre, formation de chalconatronite bleu-vert, noircissement CuO, cinétique trop lente."
+     ]
+    }
+   ],
+   "mecanisme": {
+    "txt": [
+     "Exposée à l'oxygène et à une HR > 42 %, la nantokite (CuCl) s'hydrolyse en hydroxychlorures pulvérulents (atacamite, paratacamite, clinoatacamite) en libérant de l'acide chlorhydrique qui attaque le métal sain voisin : le cycle s'auto-entretient et fait éclater la patine. L'oxyde d'argent convertit CuCl en AgCl stable (en chambre humide ~24 h). La L-cystéine (thiol -SH) forme un film protecteur Cu-cystéine."
+    ],
+    "eq": [
+     "4 Cu + 4 HCl + O₂ → 4 CuCl + 2 H₂O : bilan oxydatif",
+     "4 CuCl + O₂ + 4 H₂O → 2 Cu₂(OH)₃Cl + 2 HCl : hydrolyse",
+     "2 CuCl + Ag₂O → 2 AgCl + Cu₂O : conversion in situ"
+    ],
+    "ref": "Oddy, Hughes 1970 ; MacLeod 1987 ; Scott 1990 ; Scott 2002 ; Golfomitsou, Merkel 2004 ; Watkinson 2010 ; Gravgaard, van Lanschot 2012 ; Tréhu, Sully 2022."
+   }
+  },
+  {
+   "id": "tenorite",
+   "court": "Ténorite",
+   "titre": "Ténorite, objet passé au feu",
+   "resume": "Couche noire, compacte et adhérente, souvent sur une sous-couche de cuprite. Elle signale un passage au feu (incendie, bûcher, ustensile de cuisson) ou une patine artificielle, et non une corrosion d'enfouissement.",
+   "cartes": [
+    "Cu·01",
+    "Cu·02"
+   ],
+   "questions": [
+    {
+     "k": "info",
+     "t": "La couche témoigne-t-elle du contexte (crémation, incendie, usage) ?"
+    },
+    {
+     "k": "masque",
+     "t": "Masque-t-elle une information (décor, inscription) ?"
+    },
+    {
+     "k": "fragile",
+     "t": "Le métal est-il fragilisé ou déformé par la chaleur ?"
+    },
+    {
+     "k": "cl",
+     "t": "Des chlorures actifs sont-ils présents ?"
+    }
+   ],
+   "renvois": [
+    {
+     "when": {
+      "info": "oui"
+     },
+     "txt": "Signaler au RO : la ténorite indique un <b>passage au feu</b> (crémation, incendie, usage culinaire)."
+    },
+    {
+     "when": {
+      "cl": "oui"
+     },
+     "txt": "Chlorures actifs : appliquer aussi la fiche <b>Maladie du bronze</b>."
+    }
+   ],
+   "options": [
+    {
+     "id": "garder",
+     "t": "Conserver la couche de ténorite",
+     "d": "Couche stable, témoin du passage au feu ; nettoyage limité aux dépôts qui la recouvrent.",
+     "ref": "Nuancier Cu·02.",
+     "rep": "Conservation intégrale de la couche d'oxyde cuivrique noir (ténorite, CuO), témoin archéologique stable d'une exposition thermique.",
+     "need": [
+      "loupe"
+     ],
+     "rules": [
+      {
+       "when": {
+        "masque": "oui"
+       },
+       "s": "cond",
+       "why": "Arbitrer avec le RO entre le témoin thermique (crémation/incendie) et la lecture du décor."
+      }
+     ],
+     "default": [
+      "ok",
+      "Couche stable et porteuse d'information sur l'histoire thermique de l'objet."
+     ],
+     "rejet": "La conservation intégrale a été nuancée localement afin de permettre la lecture d'un décor ou d'une inscription masquée.",
+     "param": "Documenter la patine thermique par macrophotographie."
+    },
+    {
+     "id": "meca",
+     "t": "Dégagement mécanique de la ténorite",
+     "d": "Localisé, sous loupe, après documentation de la couche.",
+     "ref": "Nuancier Cu·02.",
+     "rep": "La couche de ténorite a été dégagée localement sous loupe pour restituer la lecture du décor, après documentation.",
+     "need": [
+      "photo",
+      "radio",
+      "loupe"
+     ],
+     "rules": [
+      {
+       "when": {
+        "masque": "non"
+       },
+       "s": "no",
+       "why": "Aucune information masquée : la couche stable et informative doit être conservée."
+      },
+      {
+       "when": {
+        "masque": "oui"
+       },
+       "s": "cond",
+       "why": "Dégagement localisé uniquement, après documentation complète du témoin thermique."
+      }
+     ],
+     "default": [
+      "cond",
+      "Seulement si la couche masque une information majeure."
+     ]
+    },
+    {
+     "id": "conso",
+     "t": "Consolidation au Paraloid B72 (2,5 à 5 %)",
+     "d": "Selon l'état : soutien mécanique, consolidation locale [à vérifier : produit].",
+     "ref": "À documenter.",
+     "rep": "Le métal, fragilisé par la chaleur, a été consolidé et soutenu avant manipulation.",
+     "need": [
+      "radio"
+     ],
+     "rules": [
+      {
+       "when": {
+        "fragile": "oui"
+       },
+       "s": "ok",
+       "why": "Nécessaire avant toute manipulation si recristallisation ou fissuration thermique."
+      },
+      {
+       "when": {
+        "fragile": "non"
+       },
+       "s": "na",
+       "why": "Sans objet : structure mécaniquement cohésive."
+      }
+     ],
+     "default": [
+      "cond",
+      "Vérifier l'état interne du métal à la radiographie avant manipulation."
+     ]
+    },
+    {
+     "id": "cys",
+     "t": "Stabilisation à la L-cystéine",
+     "d": "Si des chlorures actifs sont associés.",
+     "ref": "Gravgaard, van Lanschot 2012 ; Tréhu, Sully 2022 ; protocole interne Éveha.",
+     "rep": "La corrosion active a été stabilisée à la L-cystéine.",
+     "need": [
+      "prel",
+      "test"
+     ],
+     "rules": [
+      {
+       "when": {
+        "cl": "oui"
+       },
+       "s": "ok",
+       "why": "Chlorures actifs détectés : stabilisation localisée par compresses."
+      },
+      {
+       "when": {
+        "cl": "non"
+       },
+       "s": "na",
+       "why": "Sans objet : pas de chlorures actifs."
+      }
+     ],
+     "default": [
+      "cond",
+      "Vérifier l'absence de chlorures actifs (test chambre humide si non fissuré)."
+     ]
+    },
+    {
+     "id": "b72",
+     "t": "Protection Paraloid B72 à 3 % dans l'acétone",
+     "d": "Vernis réversible.",
+     "ref": "Préréglage « Alliage cuivreux » des rapports ARGOS CR.",
+     "rep": "Un vernis de protection réversible (Paraloid B72 à 3 % dans l'acétone) a été appliqué.",
+     "need": [],
+     "rules": [],
+     "default": [
+      "cond",
+      "Sous condition (risque de brillance sur ténorite mate ; préférer le conditionnement sec si exposition non prévue)."
+     ]
+    },
+    {
+     "id": "chim",
+     "t": "Nettoyage chimique (acides, complexants)",
+     "d": "Dissolution des oxydes.",
+     "ref": "À documenter.",
+     "rep": "Nettoyage chimique.",
+     "need": [],
+     "rules": [],
+     "default": [
+      "no",
+      "Perte du témoin thermique et attaque de la surface."
+     ],
+     "rejet": "Tout nettoyage chimique a été proscrit afin de ne pas dissoudre le témoin thermique (ténorite) et la surface originelle.",
+     "param": "Contre-indication absolue."
+    }
+   ],
+   "mecanisme": {
+    "txt": [
+     "Au-delà d'environ 300 °C, le cuivre s'oxyde à l'air d'abord en cuprite (Cu₂O), puis en oxyde cuivrique noir (ténorite, CuO) en surface (bûcher funéraire, incendie, ustensile de cuisson ou patine volontaire). La ténorite est chimiquement stable mais la chaleur peut recristalliser et fragiliser le noyau métallique."
+    ],
+    "eq": [
+     "4 Cu + O₂ → 2 Cu₂O",
+     "2 Cu₂O + O₂ → 4 CuO : à haute température > 300 °C"
+    ],
+    "ref": "Scott 2002 ; Oudbashi et al. 2024."
+   }
+  },
+  {
+   "id": "sans-noyau",
+   "court": "Sans noyau",
+   "titre": "Objet sans noyau métallique",
+   "resume": "La radiographie ne montre plus de métal résiduel ; la forme est portée entièrement par les produits de corrosion, la cuprite surtout. Objet léger, fragile, parfois fissuré ou feuilleté.",
+   "cartes": [
+    "Cu·01",
+    "Cu·05",
+    "Cu·11"
+   ],
+   "questions": [
+    {
+     "k": "ilots",
+     "t": "Subsiste-t-il des îlots métalliques à la radiographie ?"
+    },
+    {
+     "k": "manip",
+     "t": "L'objet supporte-t-il la manipulation sans consolidation ?"
+    },
+    {
+     "k": "cl",
+     "t": "Des chlorures sont-ils présents dans la masse ?"
+    }
+   ],
+   "renvois": [
+    {
+     "when": {
+      "cl": "oui"
+     },
+     "txt": "Chlorures : appliquer aussi la fiche <b>Maladie du bronze</b>."
+    }
+   ],
+   "options": [
+    {
+     "id": "conso",
+     "t": "Consolidation au Paraloid B72 dilué (2,5-5 % dans acétone-éthanol)",
+     "d": "Imprégnation locale ou générale dans l'acétone [à vérifier : concentration selon la porosité].",
+     "ref": "À documenter.",
+     "rep": "Consolidation structurale par imprégnation capillaire de Paraloïd® B72 dilué (2,5 à 5 % p/v dans un mélange acétone-éthanol) afin de rétablir la cohésion à cœur sans film brillant en surface.",
+     "need": [
+      "radio"
+     ],
+     "rules": [
+      {
+       "when": {
+        "manip": "non"
+       },
+       "s": "ok",
+       "why": "Indispensable : utiliser un mélange acétone-éthanol, à évaporation plus lente que l'acétone seule, pour pénétrer à cœur sans croûte brillante [proportions à valider sur éprouvettes]."
+      },
+      {
+       "when": {
+        "manip": "oui"
+       },
+       "s": "cond",
+       "why": "Seulement si fissures ou délitement localisés (imprégnation ponctuelle au solvant lent)."
+      }
+     ],
+     "default": [
+      "cond",
+      "Évaluer d'abord la tenue mécanique sous loupe et à la radiographie."
+     ],
+     "rejet": "Une consolidation chimique n'a pas été nécessaire, l'objet présentant une cohésion suffisante pour la manipulation et le calage.",
+     "param": "Solvant à évaporation lente obligatoire pour éviter la chromatographie inverse."
+    },
+    {
+     "id": "meca",
+     "t": "Nettoyage mécanique minimal",
+     "d": "Retrait des seules concrétions qui gênent la lecture, sous loupe.",
+     "ref": "Doctrine du labo : intervention minimale.",
+     "rep": "Seules les concrétions gênant la lecture de la forme ont été retirées, sous loupe binoculaire.",
+     "need": [
+      "radio",
+      "loupe"
+     ],
+     "rules": [
+      {
+       "when": {
+        "manip": "non"
+       },
+       "s": "cond",
+       "why": "Uniquement après pré-consolidation des zones friables."
+      }
+     ],
+     "default": [
+      "ok",
+      "Dégagement doux limité aux dépôts exogènes ; ne jamais vider les zones pulvérulentes."
+     ]
+    },
+    {
+     "id": "cys",
+     "t": "L-cystéine en application locale (compresses)",
+     "d": "Sur les îlots chlorurés, plutôt qu'en immersion.",
+     "ref": "Gravgaard, van Lanschot 2012 ; Tréhu, Sully 2022 ; protocole interne Éveha.",
+     "rep": "Les zones chlorurées ont été stabilisées localement à la L-cystéine.",
+     "need": [
+      "prel",
+      "radio"
+     ],
+     "rules": [
+      {
+       "when": {
+        "ilots": "oui"
+       },
+       "s": "cond",
+       "why": "Îlots métalliques résiduels : vérifier s'ils présentent une corrosion active et traiter très localement."
+      },
+      {
+       "when": {
+        "cl": "oui"
+       },
+       "s": "cond",
+       "why": "Même sans métal, la nantokite peut s'hydrolyser en atacamite (gonflement, pulvérulence) : plus d'attaque du métal, mais un risque mécanique. Climat sec prioritaire (< 30-35 % HR) ; compresses locales seulement sur foyers évolutifs."
+      }
+     ],
+     "default": [
+      "na",
+      "Sans objet en l'absence d'îlots métalliques."
+     ]
+    },
+    {
+     "id": "cond",
+     "t": "Conditionnement calé (Plastazote), HR 30-35 % maximum",
+     "d": "Support sur mesure, atmosphère sèche.",
+     "ref": "Conventions du labo.",
+     "rep": "L'objet a été conditionné sur un support sur mesure, en atmosphère sèche (HR inférieure à 35 %).",
+     "need": [],
+     "rules": [],
+     "default": [
+      "ok",
+      "Toujours nécessaire : maintien volumétrique sur mousse taillée en négatif et atmosphère sèche."
+     ]
+    },
+    {
+     "id": "reduc",
+     "t": "Réduction électrochimique ou électrolytique",
+     "d": "Traitement par réduction du métal.",
+     "ref": "À documenter.",
+     "rep": "Traitement par réduction électrochimique.",
+     "need": [],
+     "rules": [],
+     "default": [
+      "no",
+      "Il n'y a plus de noyau métallique à réduire : effondrement garanti."
+     ],
+     "rejet": "Tout traitement par réduction électrochimique ou électrolytique a été proscrit en l'absence de noyau métallique résiduel à la radiographie.",
+     "param": "Effondrement structurel garanti en l'absence de cœur métallique."
+    },
+    {
+     "id": "bain",
+     "t": "Immersion prolongée en bain aqueux (ou chambre humide)",
+     "d": "Bains de rinçage ou de traitement de longue durée.",
+     "ref": "À documenter.",
+     "rep": "Immersion prolongée en bain aqueux.",
+     "need": [],
+     "rules": [],
+     "default": [
+      "no",
+      "Risque majeur de délitement et de désagrégation mécanique."
+     ],
+     "rejet": "Toute immersion prolongée en bain aqueux ou exposition en chambre humide a été écartée face au risque de délitement mécanique de la matrice minéralisée.",
+     "param": "Contre-indication absolue."
+    }
+   ],
+   "mecanisme": {
+    "txt": [
+     "Pseudomorphose minérale complète : la corrosion a consommé tout le métal sain, ne laissant qu'une matrice minérale poreuse et cassante associant cuprite (Cu₂O), oxydes d'étain (SnO₂) et composés cuivriques externes (malachite, hydroxychlorures ; morphologie M3). Sans métal résiduel, aucune réduction n'est possible ; l'enjeu est mécanique."
+    ],
+    "eq": [
+     "Pseudomorphose totale (Cu-Sn → Cu₂O + SnO₂·nH₂O + sels cuivriques externes) sans noyau métallique."
+    ],
+    "ref": "Scott 2002 ; Oudbashi et al. 2024."
+   }
+  },
+  {
+   "id": "rom",
+   "court": "ROM",
+   "titre": "Restes organiques minéralisés sur alliage cuivreux",
+   "resume": "Textile, cuir, bois, corne, fibres ou résidus amorphes pris dans ou sous la corrosion. Doctrine du labo : arbitrage au cas par cas, documenté et partagé avec le RO ou le SRA ; douteux = préservé par défaut.",
+   "cartes": [],
+   "questions": [
+    {
+     "k": "miner",
+     "t": "Les restes sont-ils entièrement minéralisés (réplique dans la corrosion) ?"
+    },
+    {
+     "k": "budget",
+     "t": "Un spécialiste est-il prévu au budget de l'opération ?"
+    },
+    {
+     "k": "masque",
+     "t": "Les restes masquent-ils une information plus importante (décor, inscription) ?"
+    }
+   ],
+   "renvois": [
+    {
+     "when": {
+      "masque": "oui"
+     },
+     "txt": "Arbitrage à <b>partager avec le RO ou le SRA</b> avant tout retrait."
+    }
+   ],
+   "options": [
+    {
+     "id": "leger",
+     "t": "Protocole léger ROM (documentation préalable)",
+     "d": "Vue d'ensemble, carte des zones, examen sous loupe en lumière rasante, décision par zone. Environ 1 h à 1 h 30 par objet.",
+     "ref": "Synthèse ROM du projet.",
+     "rep": "Observation sous loupe binoculaire, couverture macrophotographique et prélèvement conservatoire des Restes Organiques Minéralisés (ROM) avant toute intervention.",
+     "need": [
+      "photo",
+      "radio",
+      "loupe"
+     ],
+     "rules": [],
+     "default": [
+      "ok",
+      "Toujours obligatoire avant tout nettoyage, consolidation ou traitement chimique."
+     ],
+     "param": "Ne pas appliquer de consolidant avant échantillonnage pour analyses."
+    },
+    {
+     "id": "place",
+     "t": "Préservation en place",
+     "d": "Nettoyage limité aux zones sans restes, stabilisation localisée, conditionnement sec.",
+     "ref": "Synthèse ROM du projet.",
+     "rep": "Les zones porteuses de restes organiques ont été préservées en place ; le nettoyage s'est limité aux zones qui en sont dépourvues.",
+     "need": [
+      "loupe"
+     ],
+     "rules": [
+      {
+       "when": {
+        "masque": "oui"
+       },
+       "s": "cond",
+       "why": "Arbitrage collégial à partager avec le RO, le spécialiste et le SRA."
+      }
+     ],
+     "default": [
+      "ok",
+      "Option déontologique par défaut : en cas de doute, préserver en place."
+     ]
+    },
+    {
+     "id": "retrait",
+     "t": "Documentation puis retrait",
+     "d": "Macrophotos, schéma ou modèle 3D, prélèvement en tube, puis dégagement.",
+     "ref": "Synthèse ROM du projet.",
+     "rep": "Après documentation (macrophotos, localisation, prélèvement conservé), les restes ont été retirés pour dégager l'information sous-jacente.",
+     "need": [
+      "photo",
+      "loupe",
+      "prel"
+     ],
+     "rules": [
+      {
+       "when": {
+        "masque": "oui"
+       },
+       "s": "cond",
+       "why": "Uniquement après documentation macro/micro, prélèvement pour étude et validation du RO."
+      },
+      {
+       "when": {
+        "masque": "non"
+       },
+       "s": "no",
+       "why": "Aucune information masquée : la préservation en place s'impose."
+      }
+     ],
+     "default": [
+      "cond",
+      "Seulement si les restes masquent une information archéologique prioritaire."
+     ]
+    },
+    {
+     "id": "spec",
+     "t": "Signalement au spécialiste",
+     "d": "Clause « Signalement et documentation conservatoire des restes organiques » au devis.",
+     "ref": "Synthèse ROM du projet.",
+     "rep": "La présence de restes organiques a été signalée ; leur étude relève d'un spécialiste.",
+     "need": [],
+     "rules": [
+      {
+       "when": {
+        "budget": "oui"
+       },
+       "s": "ok",
+       "why": "Transmettre pour identification des fibres/matières avant traitement."
+      }
+     ],
+     "default": [
+      "cond",
+      "Hors budget : documenter sous loupe, préserver en place et recommander une étude."
+     ]
+    },
+    {
+     "id": "imm",
+     "t": "Immersion (inhibiteur, bain) avant documentation",
+     "d": "Bain de stabilisation sur l'objet entier.",
+     "ref": "Synthèse ROM du projet : effets des bains sur les restes.",
+     "rep": "Immersion de l'objet avant documentation des restes.",
+     "need": [],
+     "rules": [],
+     "default": [
+      "no",
+      "Lessivage et destruction des informations morphologiques et moléculaires."
+     ],
+     "rejet": "Toute immersion préalable a été proscrite afin d'éviter le lessivage des composés organiques résiduels et la destruction des répliques minéralisées.",
+     "param": "Contre-indication absolue."
+    },
+    {
+     "id": "conso",
+     "t": "Consolidant sur les restes",
+     "d": "Imprégnation des zones fragiles.",
+     "ref": "À documenter.",
+     "rep": "Les restes organiques ont été consolidés après prélèvement.",
+     "need": [
+      "prel"
+     ],
+     "rules": [
+      {
+       "when": {
+        "miner": "!oui"
+       },
+       "s": "no",
+       "why": "Restes en partie organiques : pas de consolidant carboné avant prélèvement (C14, IR, ADN)."
+      }
+     ],
+     "default": [
+      "cond",
+      "Uniquement après prélèvement pour analyse et si menace de perte mécanique."
+     ]
+    },
+    {
+     "id": "sabl",
+     "t": "Micro-sablage",
+     "d": "Abrasion mécanique.",
+     "ref": "Synthèse ROM du projet.",
+     "rep": "Micro-sablage.",
+     "need": [],
+     "rules": [],
+     "default": [
+      "no",
+      "Proscrit sur les zones à ROM (destruction immédiate des micro-reliefs)."
+     ],
+     "rejet": "Le micro-sablage a été formellement proscrit sur les zones porteuses de ROM pour éviter l'abrasion immédiate des fibres minéralisées.",
+     "param": "Contre-indication absolue."
+    }
+   ],
+   "mecanisme": {
+    "txt": [
+     "Les ions cuivre libérés exercent une action biocide bloquant localement la biodégradation des matières organiques au contact (bois, cuir, textile, os). Les fibres subsistent sous forme organique préservée ou sont remplacées par des produits de corrosion moulant leur structure (Restes Organiques Minéralisés, ROM / angl. MPO)."
+    ],
+    "eq": [
+     "Action biostatique/biocide de Cu²⁺ et pseudomorphose minérale des parois cellulaires et fibres."
+    ],
+    "ref": "Keepax 1975 ; De La Baume 1990 ; Proust 2009 ; Charrié-Duhaut et al. 2020 ; Desplanques, Crouzet 2023."
+   }
+  }
+ ],
+ "protocoles": [
+  {
+   "t": "Test corrosion active (Chambre humide)",
+   "quand": "Statut d'activité inconnu sur faciès avec chlorures suspectés.",
+   "proc": "Exposition en enceinte humide à 75-100 % HR pendant 24 à 48 h, avec observation sous loupe binoculaire dès 24 h (apparition de poudre vert vif).",
+   "contre": "Contre-indiqué sur objets sans noyau, très fissurés ou porteurs de ROM non documentés (corrosion accélérée). Un résultat négatif n'exclut pas CuCl en profondeur.",
+   "ref": "Berducou 1990 ; Scott 1990 ; Scott 2002."
+  },
+  {
+   "t": "Traitement local à l'oxyde d'argent (Ag₂O)",
+   "quand": "Foyers ponctuels de nantokite/atacamite sur noyau métallique sain.",
+   "proc": "Excaver mécaniquement le cratère sous loupe ; empâter la poudre noire d'Ag₂O avec de l'éthanol ou de l'alcool benzylique ; appliquer au pinceau ; placer en chambre humide ~24 h.",
+   "contre": "Proscrit sur zones sans noyau, très fissurées ou déjà consolidées au Paraloïd B72.",
+   "ref": "MacLeod 1987 ; Scott 2002."
+  },
+  {
+   "t": "Compresses / bains de L-cystéine",
+   "quand": "Corrosion active sur alliages cuivreux (alternative non toxique au BTA).",
+   "proc": "Appliquer en compresses localisées sur les cratères dégagés (ou en immersion uniquement si noyau épais, sans fissures ni ROM). Tester impérativement sur 2-3 pièces pilotes pour les lots.",
+   "contre": "Immersion proscrite sur objets sans noyau, zones pulvérulentes, fissurées ou à ROM non documentés.",
+   "ref": "Gravgaard, van Lanschot 2012 ; Tréhu, Sully 2022."
+  },
+  {
+   "t": "Inhibition BTA / BTA + AMT",
+   "quand": "Prescription explicite ou échec de la L-cystéine sur pièces pilotes.",
+   "proc": "BTA ou formulation synergique (BTA 0,1 M + AMT 0,01 M) en application locale ou sous vide selon état ; rinçage strict à l'eau déminéralisée. EPI obligatoires (suspecté CMR).",
+   "contre": "Si pré-consolidation au Paraloïd B72 : utiliser uniquement une solution aqueuse (jamais éthanolique).",
+   "ref": "Sease 1978 ; Brostoff 1997 ; Golfomitsou, Merkel 2004 ; Watkinson 2010."
+  },
+  {
+   "t": "Consolidation Paraloïd® B72",
+   "quand": "Zones fines pulvérulentes, fissurées ou objets sans noyau.",
+   "proc": "Imprégnation capillaire à 2,5-5 % p/v dans un mélange acétone-éthanol, à évaporation plus lente que l'acétone seule, pour pénétrer à cœur (pas de toluène ni de xylène ; proportions à valider sur éprouvettes). Collage des éclats à 40-50 % dans l'acétone avec maintien en bac à sable.",
+   "contre": "Éviter l'acétone pur pour l'imprégnation à cœur (effet de chromatographie inverse). Ne pas appliquer sur ROM non prélevés.",
+   "ref": "Bertholon 2000 ; Bergeron, Rémillard 2021."
+  },
+  {
+   "t": "Alerte Billon / Plomb / Laiton / Composites",
+   "quand": "Alliage particulier ou composite identifié au diagnostic (XRF / loupe).",
+   "proc": "Billon (Cu-Ag) : basculer vers fiche Argent. Bronze très plombé : proscrire tout bain alcalin. Laiton (Cu-Zn) : surveiller dézincification. Composite (Cu-Fe) : raisonner par compromis d'interface.",
+   "contre": "Ne jamais appliquer aveuglément la grille binaire Cu-Sn (Robbiola) à ces cas.",
+   "ref": "Bertholon, Relier 1990 ; Costa 2001 ; Crouzet 2023."
+  },
+  {
+   "t": "Conditionnement sec & suivi",
+   "quand": "Fin de tout protocole (ou climat sec seul par compromis).",
+   "proc": "Boîte PP/PE hermétique + calage mousse Plastazote® taillée en négatif + gel de silice pour maintenir HR < 30-35 % (HR critique : 42 %) + carte indicatrice d'HR.",
+   "contre": "Aucun matériau acide ou émissif (carton, bois, mousse PU, caoutchouc).",
+   "ref": "Watkinson, Lewis 2005 ; Ministère de la Culture 2022."
+  }
+ ],
+ "alerte": "Grille établie pour les bronzes à l'étain (Cu-Sn). Laiton, bronze très plombé, billon ou objet composite : voir le protocole « Alerte Billon / Plomb / Laiton / Composites »."
+}

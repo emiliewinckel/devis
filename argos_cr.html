@@ -172,6 +172,16 @@ button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px sol
 .romb{font-style:normal;font-size:10px;font-weight:700;color:#8A5A1E;background:#F6E9D4;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:1px}
 .romc{display:flex;flex-direction:column;gap:10px}.romc.off{padding-block:12px}.romh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.romh .hint{font-size:12px}
 .rom-tag{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:none;color:#8A5A1E;background:#F6E9D4;border-radius:6px;padding:1px 6px;margin-left:4px}
+.dgc .dg-no{display:block;margin-top:4px;font-size:12px;color:#B42318;font-weight:600}
+.dg-nu .chip{display:inline-flex;align-items:center;gap:6px}.dg-sw{width:14px;height:14px;border-radius:4px;display:inline-block;position:relative;border:1px solid rgba(0,0,0,.12)}.dg-sw.act::after{content:"";position:absolute;right:-4px;top:-4px;width:7px;height:7px;border-radius:50%;background:#D8432E}
+.dg-q{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
+.dg-seg{display:flex;flex:none;flex-wrap:nowrap;border:1px solid var(--border);border-radius:10px;overflow:hidden}.dg-seg button{flex:none;width:52px;border:0;background:var(--card);min-width:44px;min-height:38px;padding:0 10px;font:600 12px var(--font);color:var(--txt2);border-left:1px solid var(--border)}.dg-seg button:first-child{border-left:0}.dg-seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.dg-v{border:1px solid var(--border);background:var(--card);border-radius:20px;padding:7px 12px;font:600 12px var(--font);color:var(--txt2);display:inline-flex;align-items:center;gap:6px}.dg-v[aria-pressed="true"]{border-color:var(--navy);color:var(--navy)}.dg-v.ok{background:var(--green-l);border-color:var(--green-l);color:var(--green)}.dg-v small{font-weight:500;opacity:.75}
+.dg-o{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--border);border-left:5px solid var(--dgc);border-radius:10px;padding:10px 12px;font-size:13px}.dg-o.ok{--dgc:var(--green)}.dg-o.cond{--dgc:var(--amber)}.dg-o.no{--dgc:#B42318}.dg-o.na{--dgc:var(--border);opacity:.6}
+.dg-o p{margin:3px 0 0;color:var(--txt2)}.dg-o .dg-w{color:#B42318}.dg-o details{margin-top:4px;font-size:12px;color:var(--txt2)}.dg-s{display:block;font-size:11px;font-weight:700;color:var(--dgc);text-transform:uppercase;letter-spacing:.5px}
+.dg-ck{flex:none;width:26px;height:26px;border-radius:7px;border:1.5px solid var(--navy);background:var(--card);display:grid;place-items:center;padding:0;color:#fff}.dg-ck[aria-pressed="true"]{background:var(--navy)}.dg-ck svg{width:16px;height:16px}.dg-ck:disabled{border-color:var(--border)}
+.dg-box .romw{margin-top:2px}
+.dg-bt{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.dg-nud summary{cursor:pointer;list-style:none;display:flex;align-items:center;min-height:36px}.dg-nud summary::before{content:'▸';margin-right:6px}.dg-nud[open] summary::before{content:'▾'}
 .romw{background:#FBEFE3;border:1px solid #EBC8A4;color:#7A3E12;border-radius:10px;padding:8px 12px;font-size:12.5px;font-weight:600}
 .romsec{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:12px}
 .romt{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--navy);font-size:14px}.romt span{width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:12px}
@@ -771,6 +781,7 @@ function mapObjet(pg){const P=pg.properties,o={id:pg.id,nom:pv(P['Nom']),idObj:p
   d:pv(P['Description']),m:(pv(P['Matériau'])||[]).join(', '),nr:pv(P['NR']),t:pv(P["Description de l'intervention"]),
   na:[...new Set((pv(P['Étapes non applicables'])||[]).map(etapeAlias))],kore:pv(P['Bain KORE'])||[],koreStat:pv(P['Statut KORE']),kera:pv(P['Lot KERA'])||[],keraStat:pv(P['Statut KERA']),masse:pv(P['Masse (g)']),lot:pv(P['Lot'])||'',cont:pv(P['Contenant'])||[],cal:pv(P['Protection / calage'])||[],tamp:pv(P['Tampon hygroscopique'])||[],hr:pv(P['HR cible stockage'])||'',etatC:pv(P['État de conservation'])||'',dossier:(pv(P['Dossier'])||[])[0],steps:{}};
   o.med=!!pv(P['Intérêt médiation']);o.romSusp=!!pv(P['Restes organiques suspectés']);try{const j=pv(P['Restes organiques (données)']);o.rom=j?JSON.parse(j):null}catch(e){o.rom=null}
+  try{const j=pv(P['Diagnostic faciès (données)']);o.diag=j?JSON.parse(j):null}catch(e){o.diag=null}
   o.altM=pv(P['Altérations mécaniques'])||[];o.altP=pv(P['Altérations physico-chimique'])||[];o.altB=pv(P['Altérations biologiques'])||[];
   o.dL=pv(P['Longueur (mm) ']);o.dl=pv(P['Largeur (mm)']);o.dH=pv(P['Hauteur (mm)']);o.dD=pv(P['Diamètre (mm)']);o.dnum=pv(P['N° labo dossier']);o.dcom=pv(P['Commune']);
   STEPS.forEach(s=>o.steps[s.k]=pv(P[s.col]));return o}
@@ -867,6 +878,9 @@ const Notion={
   // Documentation restes organiques : case + données JSON (texte découpé en morceaux de 2000 caractères, limite Notion)
   setRom(o){const j=o.romSusp&&o.rom?JSON.stringify(o.rom):'',parts=[];for(let i=0;i<j.length;i+=1900)parts.push({text:{content:j.slice(i,i+1900)}});
     return nfetch('/pages/'+o.id,'PATCH',{properties:{'Restes organiques suspectés':{checkbox:!!o.romSusp},'Restes organiques (données)':{rich_text:parts}}})},
+  // Diagnostic faciès : données JSON (même découpage que les restes organiques)
+  setDiag(o){const j=o.diag?JSON.stringify(o.diag):'',parts=[];for(let i=0;i<j.length;i+=1900)parts.push({text:{content:j.slice(i,i+1900)}});
+    return nfetch('/pages/'+o.id,'PATCH',{properties:{'Diagnostic faciès (données)':{rich_text:parts}}})},
   setMed(o,v){return nfetch('/pages/'+o.id,'PATCH',{properties:{'Intérêt médiation':{checkbox:!!v}}})},
   async mediation(){return (await queryAll(DB.objets,{filter:{property:'Intérêt médiation',checkbox:{equals:true}},
     sorts:[{property:'ID objet',direction:'ascending'}]})).map(mapObjet)},
@@ -951,6 +965,7 @@ const Demo={
   async setRxDrive(d,url){const x=DEMO.dossiers.find(y=>y.id===d.id);x.rxDrive=url;dsave()},
   async setConstat(o,x){this._sync(o);dsave()},
   async setRom(o){this._sync(o);dsave()},
+  async setDiag(o){this._sync(o);dsave()},
   async setMed(o,v){const x=DEMO.objets.find(y=>y.id===o.id);if(x)x.med=!!v;dsave()},
   async mediation(){return DEMO.objets.filter(o=>o.med).map(o=>{const d=DEMO.dossiers.find(y=>y.id===o.dossier)||{};return {...JSON.parse(JSON.stringify(o)),dnum:d.num,dcom:d.commune}})},
   async majObjet(o,x){this._sync(o);dsave()},
@@ -1434,6 +1449,137 @@ function romRapport(){const o=cur(),R=view.romD||o.rom||romVide(),A=romAnte(o),d
   <dl style="margin-top:6px"><dt>Arbitrage</dt><dd>${esc(romL('arbitrage',R.arbitrage)||'-')}${R.arbJust?' ('+esc(R.arbJust)+')':''}</dd><dt>Stockage</dt><dd>${esc(romL('stock',R.stock)||'-')}</dd>${R.rem?`<dt>Remarques</dt><dd>${esc(R.rem)}</dd>`:''}</dl>
   <p class="m">Le présent constat établit la présence de restes organiques au cours des opérations de conservation-restauration. Il ne constitue pas une identification ni une étude des matériaux organiques, qui relèvent des spécialistes de ces disciplines.</p></div></body></html>`;
   const w=window.open('','_blank');if(!w)return toast('Fenêtre bloquée par le navigateur',0,1);w.document.open();w.document.write(h);w.document.close()}
+/* ---------- Diagnostic faciès (alliages cuivreux) ----------
+   Contenu dans facies_cuivreux.json (généré depuis la base Excel). L'outil ne prescrit pas :
+   il classe les options selon les réponses et garde la trace de la décision sur l'objet. */
+const DIAG={data:null,err:'',loading:null};
+const CUIVRE=/cuivr|bronze|laiton/i;
+const DG_ST={ok:'Compatible',cond:'Sous condition',no:'Contre-indiquée',na:'Sans objet'};
+const DG_V=[['photo','Photos avant'],['radio','Radiographie'],['loupe','Examen sous loupe'],['prel','Prélèvements'],['test','Test corrosion active']];
+function diagCharger(){if(DIAG.data||DIAG.loading)return DIAG.loading;
+  DIAG.loading=fetch(BASE+'facies_cuivreux.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(j=>{DIAG.data=j;DIAG.err=''}).catch(e=>{DIAG.err='Base des fiches faciès indisponible ('+e.message+')'}).finally(()=>{DIAG.loading=null});return DIAG.loading}
+const dgVal=(r,k)=>r[k]||'nsp';
+const dgMatch=(w,r)=>Object.entries(w||{}).every(([k,v])=>{const a=dgVal(r,k);return Array.isArray(v)?v.includes(a):v[0]==='!'?a!==v.slice(1):a===v});
+function dgStat(o,r){for(const x of o.rules||[])if(dgMatch(x.when,r))return [x.s,x.why];return o.default}
+function dgFiche(id){return DIAG.data&&DIAG.data.fiches.find(f=>f.id===id)}
+// Verrous : lus dans la frise d'étapes quand c'est possible, sinon cochés dans le diagnostic
+function dgVerrou(o,k,D){
+  if(k==='photo')return st(o,'pa')==='done'?'auto':'';
+  if(k==='radio')return st(o,'rx')==='done'?'auto':'';
+  if(k==='loupe')return st(o,'ce')==='done'||o.etatC?'auto':'';
+  if(k==='prel'&&o.rom&&o.rom.zones&&o.rom.zones.some(z=>z.prel))return 'auto';
+  return D&&D.v&&D.v[k]?'man':'';}
+// Réponses déjà connues dans la fiche objet
+function dgPrefill(o,f){const r={},has=(L,re)=>(L||[]).some(x=>re.test(x));f.questions.forEach(q=>{
+    if(q.k==='rom'&&o.romSusp)r.rom='oui';
+    if(q.k==='pulv'&&has(o.altM,/fissure|fêlure/i))r.pulv='oui';
+    if(q.k==='cl'&&has(o.altP,/corrosion active/i))r.cl='oui'});return r}
+// Étape de la frise concernée par une option (pour les avertissements dans les feuilles d'étape)
+function dgEtape(t){t=t.toLowerCase();if(/protection|vernis|b72 à 3/.test(t))return 'pr';
+  if(/cystéine|bta|sesquicarbonate|oxyde d'argent|ag₂o|climat sec|mise en sécurité|consolidation|réduction|immersion/.test(t))return 'st';
+  if(/dégagement|nettoyage|sablage|micro-tour|excavation/.test(t))return 'ne';return ''}
+function diagResume(o){const D=o.diag,f=D&&dgFiche(D.fiche);if(!D)return '';
+  const ret=(D.ret||[]).length;return `${f?f.court:D.fiche} · ${ret} option${ret>1?'s':''} retenue${ret>1?'s':''}${D.date?' · '+fr(D.date):''}`}
+function diagV(o){if(!CUIVRE.test(o.m||''))return '';
+  if(!DIAG.data&&!DIAG.err){diagCharger().then(()=>{if(view.v==='obj'||cur())render()})}
+  const D=o.diag,f=D&&dgFiche(D.fiche),al=/laiton|plomb/i.test(o.m||'')?'<span class="romwi">⚠ Alliage particulier : grille établie pour les bronzes Cu-Sn</span>':'';
+  let corps;
+  if(!D)corps=`<span class="cst-r"><i>à faire avant le nettoyage</i></span>`;
+  else{const no=f?f.options.filter(x=>dgStat(x,D.r||{})[0]==='no').map(x=>x.t):[];
+    corps=`<span class="cst-r">${esc(diagResume(o))}</span>${no.length?`<span class="dg-no">Contre-indiqué : ${esc(no.slice(0,3).join(' ; '))}${no.length>3?' …':''}</span>`:''}`}
+  return `<section class="card romc dgc"><div class="romh"><div><div class="label">Diagnostic faciès</div>${al}${corps}</div><div class="dg-bt">${D?'<button class="link" data-dga="annexe">Annexe</button>':''}<button class="link" data-dga="open">${D?'Revoir':'Diagnostiquer'}</button></div></div></section>`}
+function diagSheet(){const o=cur();if(!o)return;
+  const base=o.diag?JSON.parse(JSON.stringify(o.diag)):{fiche:'',obs:[],r:{},v:{},ret:[],just:''};
+  view.dg=base;view.dgNu=false;const l=sheet(diagHtml(),'dg');
+  if(!DIAG.data)diagCharger().then(diagRerender);return l}
+function diagRerender(){const sh=document.querySelector('.sheet[data-k="dg"] .sheet-in');if(!sh)return;const y=sh.scrollTop;sh.innerHTML=diagHtml();sh.scrollTop=y}
+function diagHtml(){const o=cur(),G=view.dg,J=DIAG.data;
+  const h=`<div class="sh-h"><small>${esc(o.inv||'')}${o.idObj?' · '+esc(o.idObj):''}</small><b>Diagnostic faciès</b></div>`;
+  if(!J)return h+(DIAG.err?`<p class="romw">${esc(DIAG.err)}</p>`:'<p class="hint">Chargement des fiches faciès…</p>')+'<button class="link" data-a="close" style="align-self:center">Fermer</button>';
+  const f=dgFiche(G.fiche);
+  const obs=G.obs||[],sug=J.fiches.filter(y=>obs.some(c=>y.cartes.includes(c))&&y.id!==G.fiche);
+  const nuOuv=!G.fiche||view.dgNu;
+  const nu=`<details class="dg-nud" ${nuOuv?'open':''}><summary class="label">Nuancier · produits observés${obs.length?' : '+esc(obs.join(', ')):''}</summary><div class="chips cwrap dg-nu">${J.nuancier.map(x=>`<button class="chip" data-dgc="${x.c}" aria-pressed="${obs.includes(x.c)}" title="${esc(x.marqueur)}"><i class="dg-sw${x.actif?' act':''}" style="background:${esc(x.col)}"></i>${esc(x.c)} ${esc(x.n)}</button>`).join('')}</div>
+    <p class="hint">${sug.length?'Fiches liées aux produits observés : '+sug.map(y=>`<button class="link" data-dgf="${y.id}">${esc(y.court)}</button>`).join(' · '):'Les produits observés orientent vers la fiche faciès et entrent dans la trace.'}</p></details>`;
+  const fi=`<div class="label">Fiche faciès</div><div class="chips cwrap">${J.fiches.map(x=>`<button class="chip" data-dgf="${x.id}" aria-pressed="${G.fiche===x.id}">${esc(x.court)}</button>`).join('')}</div>`;
+  if(!f)return h+`<p class="romw">${esc(J.alerte||'')}</p>`+nu+fi+'<button class="link" data-a="close" style="align-self:center">Fermer</button>';
+  const r=G.r;
+  const qs=f.questions.map(q=>`<div class="dg-q"><span>${esc(q.t)}</span><div class="dg-seg">${[['oui','Oui'],['non','Non'],['nsp','?']].map(([v,t])=>`<button data-dgq="${q.k}" data-dgv="${v}" aria-pressed="${dgVal(r,q.k)===v}">${t}</button>`).join('')}</div></div>`).join('');
+  const ren=(f.renvois||[]).filter(x=>dgMatch(x.when,r)).map(x=>`<div class="romw">${x.txt}</div>`).join('');
+  const vs=DG_V.map(([k,t])=>{const s=dgVerrou(o,k,G);return s==='auto'?`<span class="dg-v ok">✓ ${t}<small>frise</small></span>`:`<button class="dg-v" data-dgvv="${k}" aria-pressed="${s==='man'}">${s?'✓ ':''}${t}</button>`}).join('');
+  const op=f.options.map(x=>{const [s,why]=dgStat(x,r),na=s==='na',on=(G.ret||[]).includes(x.id);
+    const miss=na?[]:(x.need||[]).filter(k=>!dgVerrou(o,k,G)).map(k=>DG_V.find(v=>v[0]===k)[1].toLowerCase());
+    return `<div class="dg-o ${s}"><button class="dg-ck" data-dgo="${x.id}" aria-pressed="${on&&!na}" ${na?'disabled':''} aria-label="Retenir : ${esc(x.t)}">${on&&!na?ICON.check:''}</button>
+      <div><b>${esc(x.t)}</b><span class="dg-s">${DG_ST[s]}</span><p>${esc(why)}</p>${miss.length?`<p class="dg-w">Verrou non levé : ${esc(miss.join(', '))}</p>`:''}
+      ${x.param?`<details><summary>Garde-fous et références</summary><p>${esc(x.param)}</p><p class="hint">${esc(x.ref||'')}</p></details>`:''}</div></div>`}).join('');
+  const forc=f.options.filter(x=>(G.ret||[]).includes(x.id)&&dgStat(x,r)[0]==='no');
+  return h+`<p class="hint">${esc(J.alerte||'')}</p>`+nu+fi+
+    `<div class="label">Questions préalables · sans réponse = ?</div>${qs}${ren}
+    <div class="label">Verrous</div><div class="chips cwrap">${vs}</div>
+    <div class="label">Options · cochez celles retenues</div>${op}
+    <label class="fl">Justification${forc.length?' (obligatoire : option contre-indiquée retenue)':''}<textarea class="ta" id="dg-just" rows="3">${esc(G.just||'')}</textarea></label>
+    <p class="hint">Base ${esc(J.version||'')} · la décision reste celle du restaurateur.</p>
+    <div class="sh-act"><button class="big secondary" data-a="close">Annuler</button><button class="big primary" data-dga="ok">${ICON.check}Enregistrer</button></div>
+    ${cur().diag?'<button class="link danger" data-dga="del" style="align-self:center">Effacer le diagnostic</button>':''}`}
+// Texte pour le rapport : options retenues puis options écartées (contre-indiquées non retenues)
+function diagRapport(f,G){const r=G.r,ret=f.options.filter(x=>(G.ret||[]).includes(x.id)&&dgStat(x,r)[0]!=='na');
+  const ec=f.options.filter(x=>!(G.ret||[]).includes(x.id)&&dgStat(x,r)[0]==='no'&&x.rejet);
+  return {ret:ret.map(x=>x.rep).join(' '),ecart:ec.map(x=>x.rejet).join(' ')}}
+async function diagEnregistrer(){const o=cur(),G=view.dg,f=dgFiche(G.fiche);if(!o||!f)return;
+  const forc=f.options.filter(x=>(G.ret||[]).includes(x.id)&&dgStat(x,G.r)[0]==='no');
+  if(forc.length&&!String(G.just||'').trim())return toast('Option contre-indiquée retenue : justification obligatoire',0,1);
+  const D={fiche:G.fiche,obs:G.obs||[],base:DIAG.data.version||'',r:G.r,v:G.v||{},ret:(G.ret||[]).filter(id=>dgStat(f.options.find(x=>x.id===id)||{},G.r)[0]!=='na'),just:G.just||'',date:iso(),op:op(),rapport:diagRapport(f,G)};
+  const prev=o.diag;o.diag=D;closeSheet();render();try{await API().setDiag(o);toast('Diagnostic enregistré')}catch(e){o.diag=prev;render();fail(e)}}
+// Annexe imprimable (charte Éveha, comme l'annexe des restes organiques)
+function diagAnnexe(){const o=cur(),D=o&&o.diag,f=D&&dgFiche(D.fiche),d=S.d||{},J=DIAG.data;if(!f)return toast('Diagnostic ou base indisponible',0,1);
+  const lab={oui:'oui',non:'non',nsp:'non déterminé'};
+  const nu=(D.obs||[]).map(c=>{const x=J.nuancier.find(n=>n.c===c);return x?`${esc(c)} ${esc(x.n)} (${esc(x.f)})`:esc(c)}).join(' ; ')||'-';
+  const qs=f.questions.map(q=>`<tr><td>${esc(q.t)}</td><td>${lab[dgVal(D.r||{},q.k)]}</td></tr>`).join('');
+  const vs=DG_V.map(([k,t])=>{const s=dgVerrou(o,k,D);return `${esc(t)} : ${s==='auto'?'fait (frise)':s==='man'?'fait':'non fait'}`}).join(' · ');
+  const ret=f.options.filter(x=>(D.ret||[]).includes(x.id));
+  const ec=f.options.filter(x=>!(D.ret||[]).includes(x.id)&&dgStat(x,D.r||{})[0]==='no');
+  const h=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Diagnostic faciès - ${esc(o.idObj||'')}</title><style>
+  body{font:10.5pt/1.5 Arial,sans-serif;color:#1d1d1b;margin:0;background:#fff}.pg{max-width:190mm;margin:0 auto;padding:12mm}
+  .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.5px solid #79874C;padding-bottom:6px;margin-bottom:14px;color:#79874C}.hd b{font-size:13pt;letter-spacing:.06em}.hd span{font-size:9pt;letter-spacing:.08em}
+  h1{font-size:13pt;color:#5E6A37;margin:0 0 4px}.sub{font-size:9pt;color:#666;margin:0 0 10px}
+  h2{font:600 10pt Arial;color:#79874C;text-transform:uppercase;letter-spacing:.12em;margin:14px 0 6px}
+  dl{display:grid;grid-template-columns:150px 1fr;gap:3px 12px;margin:0;font-size:10pt}dt{color:#79874C;font-variant:small-caps;letter-spacing:.06em}dd{margin:0}
+  table{border-collapse:collapse;width:100%;font-size:9pt}th{background:#EEF0E3;color:#5E6A37;text-align:left;padding:4px 5px;font-weight:600}td{border-bottom:.5px solid #C9D0AE;padding:4px 5px;vertical-align:top}
+  ul{margin:0;padding-left:16px}li{margin-bottom:4px}.m{font-size:8.5pt;font-style:italic;color:#666;margin-top:16px;border-top:.5px solid #C9D0AE;padding-top:6px}
+  .ann{display:inline-block;background:#79874C;color:#fff;font-size:8pt;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:2px;margin-bottom:6px}
+  </style></head><body><div class="pg"><div class="hd"><b>Éveha</b><span>Pôle Conservation-Restauration · Rapport de traitement</span></div>
+  <span class="ann">Annexe</span><h1>Diagnostic et choix de traitement - ${esc(o.d||'')} ${esc(o.inv||'')}</h1><p class="sub">${esc(o.idObj||'')} · ${esc([d.commune,d.site].filter(Boolean).join(' - '))} · ${esc(d.num||'')}</p>
+  <h2>Constat</h2><dl><dt>Matériau</dt><dd>${esc(o.m||'-')}</dd><dt>Faciès retenu</dt><dd>${esc(f.titre)}</dd><dt>Produits observés</dt><dd>${nu}</dd><dt>Diagnostic</dt><dd>${esc(fr(D.date)||'-')}${D.op?' · '+esc(D.op):''}</dd></dl>
+  <h2>Éléments de décision</h2><table><thead><tr><th>Question</th><th>Réponse</th></tr></thead><tbody>${qs}</tbody></table>
+  <p style="margin:6px 0 0;font-size:9pt">${vs}</p>
+  <h2>Traitements retenus</h2>${ret.length?'<ul>'+ret.map(x=>`<li>${esc(x.rep||x.t)}</li>`).join('')+'</ul>':'<p>Aucun traitement retenu.</p>'}
+  ${ec.length?`<h2>Options écartées</h2><ul>${ec.map(x=>`<li>${esc(x.rejet||(x.t+' : '+dgStat(x,D.r||{})[1]))}</li>`).join('')}</ul>`:''}
+  ${(()=>{const na=f.options.filter(x=>dgStat(x,D.r||{})[0]==='na');return na.length?`<h2>Options sans objet</h2><ul>${na.map(x=>`<li>${esc(x.t)} : ${esc(dgStat(x,D.r||{})[1])}</li>`).join('')}</ul>`:''})()}
+  ${D.just?`<h2>Justification</h2><p style="margin:0">${esc(D.just)}</p>`:''}
+  <p class="m">Choix établis par le conservateur-restaurateur à partir des observations consignées ci-dessus. Grille de diagnostic ${esc(D.base||'')}.</p></div></body></html>`;
+  const w=window.open('','_blank');if(!w)return toast('Fenêtre bloquée par le navigateur',0,1);w.document.open();w.document.write(h);w.document.close()}
+// Encadré dans les feuilles d'étape Nettoyage / Stabilisation / Protection
+function diagStepBox(o,k){const D=o.diag,f=D&&dgFiche(D.fiche);if(!f||!['ne','st','pr'].includes(k))return '';
+  const L=f.options.filter(x=>dgEtape(x.t)===k),ret=L.filter(x=>(D.ret||[]).includes(x.id)),no=L.filter(x=>dgStat(x,D.r||{})[0]==='no'&&!(D.ret||[]).includes(x.id));
+  if(!ret.length&&!no.length)return '';
+  return `<div class="kbox dg-box"><div><b>Diagnostic faciès · ${esc(f.court)}</b>${ret.length?`<span>Retenu : ${esc(ret.map(x=>x.t).join(' ; '))}</span>`:''}</div>${no.map(x=>`<div class="romw">⚠ ${esc(x.t)} : ${esc(dgStat(x,D.r||{})[1])}</div>`).join('')}</div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-dga],[data-dgf],[data-dgc],[data-dgq],[data-dgo],[data-dgvv]');if(!b)return;const d=b.dataset;
+  if(d.dga==='open'){diagSheet();return}
+  if(d.dga==='ok'){diagEnregistrer();return}
+  if(d.dga==='annexe'){diagAnnexe();return}
+  if(d.dga==='del'){const o=cur();if(!o)return;const prev=o.diag;o.diag=null;closeSheet();render();try{await API().setDiag(o);toast('Diagnostic effacé')}catch(err){o.diag=prev;render();fail(err)}return}
+  const G=view.dg;if(!G)return;
+  if(d.dgf){view.dgNu=false;if(G.fiche!==d.dgf){G.fiche=d.dgf;G.ret=[];G.r=dgPrefill(cur(),dgFiche(d.dgf))}diagRerender();return}
+  if(d.dgc){view.dgNu=true;G.obs=G.obs||[];const i=G.obs.indexOf(d.dgc);if(i>=0){G.obs.splice(i,1);diagRerender();return}G.obs.push(d.dgc);
+    const L=DIAG.data.fiches.filter(f=>f.cartes.includes(d.dgc));if(!G.fiche&&L.length){G.fiche=L[0].id;G.ret=[];G.r=dgPrefill(cur(),L[0])}
+    else if(!L.length)toast('Pas encore de fiche faciès pour ce produit');diagRerender();return}
+  if(d.dgq){if(G.r[d.dgq]===d.dgv||d.dgv==='nsp')delete G.r[d.dgq];else G.r[d.dgq]=d.dgv;diagRerender();return}
+  if(d.dgo){G.ret=G.ret||[];const i=G.ret.indexOf(d.dgo);i<0?G.ret.push(d.dgo):G.ret.splice(i,1);diagRerender();return}
+  if(d.dgvv){G.v=G.v||{};G.v[d.dgvv]=!G.v[d.dgvv];diagRerender();return}});
+document.addEventListener('input',e=>{if(e.target.id==='dg-just'&&view.dg)view.dg.just=e.target.value});
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('dg-nud'))view.dgNu=e.target.open},true);
+
 function objetV(){
   const i=S.objs.findIndex(o=>o.id===view.oid),o=S.objs[i],n=next(o),r=n&&st(o,n.k)==='run',d=S.d;
   let go;
@@ -1462,6 +1608,7 @@ function objetV(){
   </section>
   ${constatV(o)}
   ${romV(o)}
+  ${diagV(o)}
   </div><div class="objc">
   ${go}
   <section class="card"><div class="label">Traitement</div><ol class="otl">${tl}</ol>${J?'':'<p class="empty">Chargement du journal…</p>'}</section>
@@ -1681,6 +1828,7 @@ function stepSheet(o,k){
     ${protos(o,k).length?`<div class="label">Protocole · plusieurs choix possibles</div>`:''}
     <div class="chips cwrap" id="pp">${protos(o,k).map(p=>`<button class="chip" data-pp="${esc(p)}" aria-pressed="false">${esc(p)}</button>`).join('')}</div>
     ${k==='ne'&&romPreserve(o)?'<div class="romw">⚠ Restes organiques : zones à préserver. Ni micro-sablage ni outil dur au contact (aiguille, spatule bois ou os, pinceau doux).</div>':''}
+    ${diagStepBox(o,k)}
     ${k==='st'&&romAlerteBain(o)?'<div class="romw">⚠ Restes organiques suspectés : arbitrage du traitement à faire (et à justifier) avant la mise en bain.</div>':''}
     ${k==='ne'?(o.romSusp?`<div class="kbox"><div><b>Restes organiques suspectés</b><span>${esc(romResume(o))}</span></div><button class="big secondary" data-a="romdoc">Ouvrir la documentation</button></div>`:`<button class="link" data-a="romon" style="align-self:flex-start">+ Restes organiques suspectés (documenter avant nettoyage)</button>`):''}
     ${k==='rx'?(S.d&&S.d.rxDrive?`<a class="lk drive rxl" href="${esc(S.d.rxDrive)}" target="_blank" rel="noopener">${ICON.rx}Dossier Drive des radiographies${ICON.ext}</a>`:`<button class="link" data-a="rxlien" style="align-self:flex-start">+ Lien vers le dossier Drive des radiographies</button>`):''}
