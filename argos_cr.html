@@ -1471,7 +1471,10 @@ function dgVerrou(o,k,D){
   if(k==='prel'&&o.rom&&o.rom.zones&&o.rom.zones.some(z=>z.prel))return 'auto';
   return D&&D.v&&D.v[k]?'man':'';}
 // Réponses déjà connues dans la fiche objet
-function dgPrefill(o,f){const r={};f.questions.forEach(q=>{if(q.k==='rom'&&o.romSusp)r.rom='oui'});return r}
+function dgPrefill(o,f){const r={},has=(L,re)=>(L||[]).some(x=>re.test(x));f.questions.forEach(q=>{
+    if(q.k==='rom'&&o.romSusp)r.rom='oui';
+    if(q.k==='pulv'&&has(o.altM,/fissure|fêlure/i))r.pulv='oui';
+    if(q.k==='cl'&&has(o.altP,/corrosion active/i))r.cl='oui'});return r}
 // Étape de la frise concernée par une option (pour les avertissements dans les feuilles d'étape)
 function dgEtape(t){t=t.toLowerCase();if(/protection|vernis|b72 à 3/.test(t))return 'pr';
   if(/cystéine|bta|sesquicarbonate|oxyde d'argent|ag₂o|climat sec|mise en sécurité|consolidation|réduction|immersion/.test(t))return 'st';
